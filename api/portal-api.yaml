@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Citizen Services Portal API
-  version: 0.2.1
+  version: 0.3.0
   description: >
     Portal API (interface IF-01 in docs/interface_inventory.adoc), provided by the
     Backend Application and used by the Web Application. This version covers the
@@ -18,6 +18,12 @@ info:
     Changes in 0.2.1 (additive): 503 TEMPORARILY_UNAVAILABLE when the Backend
     Application cannot make a reliable authorization or state decision
     (docs/security_invariants.adoc, INV-1 and INV-2).
+
+
+    Changes in 0.3.0 (additive, ADR-0006): GET and PUT
+    /health-assessment-requests/{requestId}/draft, so a draft's content is saved
+    on the server and can be continued on another device. Submission is
+    unchanged and still carries the full content.
 
 
     Conventions (ADR-0003):
@@ -274,6 +280,99 @@ paths:
           $ref: "#/components/responses/Unauthenticated"
         "404":
           $ref: "#/components/responses/RequestNotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/TemporarilyUnavailable"
+
+  /health-assessment-requests/{requestId}/draft:
+    parameters:
+      - $ref: "#/components/parameters/RequestId"
+    get:
+      tags: [Health-assessment requests]
+      summary: Read the saved draft
+      description: >
+        Added in 0.3.0 (ADR-0006). Returns the content saved for the revision
+        being edited, so the citizen can continue on any device. Available while
+        the request is DRAFT or EDITING. Only the owner may read it; delegates get
+        NOT_DELEGABLE. If nothing has been saved yet, the fields are empty.
+      operationId: getHealthAssessmentDraft
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The saved draft content.
+          headers:
+            ETag:
+              $ref: "#/components/headers/RevisionETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DraftContent"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/RequestNotFound"
+        "409":
+          $ref: "#/components/responses/DraftNotEditable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/TemporarilyUnavailable"
+    put:
+      tags: [Health-assessment requests]
+      summary: Save the draft
+      description: >
+        Added in 0.3.0 (ADR-0006). Replaces the saved content of the revision being
+        edited. Used for explicit "Save" and for autosave. Only the owner may save;
+        delegates get NOT_DELEGABLE. Allowed while the request is DRAFT or
+        EDITING and the named revision is current.
+
+
+        Saving is idempotent: repeating the same body has no further effect. The
+        last save wins; two tabs editing the same draft overwrite each other's
+        unsubmitted content, but never a submitted revision. Saving does not
+        submit and does not extend the 30-day expiry. Autosave is rate-limited.
+
+
+        Free text is stored in the Portal Database until the draft is submitted
+        or expires; it should not contain health details.
+      operationId: saveHealthAssessmentDraft
+      security:
+        - sessionCookie: []
+          csrfToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftInput"
+      responses:
+        "200":
+          description: The draft was saved.
+          headers:
+            ETag:
+              $ref: "#/components/headers/RevisionETag"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DraftContent"
+        "400":
+          $ref: "#/components/responses/ValidationFailed"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/RequestNotFound"
+        "409":
+          $ref: "#/components/responses/DraftNotEditable"
         "429":
           $ref: "#/components/responses/RateLimited"
         "500":
@@ -688,6 +787,40 @@ components:
               type: [string, "null"]
               format: date-time
 
+    DraftInput:
+      description: >
+        Added in 0.3.0. Body of a draft save. All form fields are optional;
+        anything other than the form fields and revision is rejected.
+      allOf:
+        - $ref: "#/components/schemas/SubmissionForm"
+        - type: object
+          properties:
+            revision:
+              type: integer
+              minimum: 1
+              description: The revision being edited. Must be the current revision.
+      required: [revision]
+      unevaluatedProperties: false
+
+    DraftContent:
+      description: Added in 0.3.0. Saved content of the revision being edited.
+      allOf:
+        - $ref: "#/components/schemas/SubmissionForm"
+        - type: object
+          required: [revision]
+          properties:
+            revision:
+              type: integer
+              minimum: 1
+            savedAt:
+              type: [string, "null"]
+              format: date-time
+              description: When the draft was last saved; null if never saved.
+            expiresAt:
+              type: string
+              format: date-time
+              description: When the unsubmitted draft expires (30 days after it was opened).
+
     TakeBackInput:
       type: object
       additionalProperties: false
@@ -847,6 +980,22 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
+    DraftNotEditable:
+      description: >
+        REQUEST_NOT_EDITABLE - the request is not DRAFT or EDITING, for example it
+        was already submitted. REVISION_OUTDATED - the named revision is no longer
+        the one being edited. DRAFT_EXPIRED - the draft was not submitted within
+        30 days.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: https://portal.example.ee/problems/request-not-editable
+            title: This request can no longer be edited
+            status: 409
+            code: REQUEST_NOT_EDITABLE
+            traceId: 01JB8Z6Q3W4X5Y6Z7A8B9C0D1P
     TemporarilyUnavailable:
       description: >
         TEMPORARILY_UNAVAILABLE - the Backend Application could not get a reliable

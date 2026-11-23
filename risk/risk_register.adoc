@@ -111,6 +111,24 @@
 |Medium
 |High
 |Write each state change and an outbox entry in the same Portal Database transaction; an audit relay copies outbox entries to the Audit Store, which rejects a second event with the same event ID (Request ID, revision, transition); a compare-and-set that changes nothing writes no outbox entry. Alert if an event is not stored within 5 seconds (INV-3 in link:../docs/security_invariants.adoc[security invariants]). Test: make the Audit Store unavailable during a submission, deliver a KVKR release answer twice, and stop the relay between writing and marking an entry sent; expect exactly one event per state change and an alert after 5 seconds.
+
+|R-019
+|If the portal's servers are compromised, then an attacker can request any citizen's health information from TIS, because TIS trusts the portal's X-tee subsystem and does not know which requests a citizen actually started (found in the Week 11 risk analysis, link:../docs/risk-analysis.adoc[weakness analysis]).
+|Low
+|High
+|Only the Integration Service holds the X-tee credentials, and it requests TIS data only for a Request ID that the Backend Application reports as submitted by its owner. The portal reconciles its TIS requests against submitted requests and alerts on any TIS request without a matching submission, and on unusual volumes. TEHIK's own access log lets citizens see who requested their data. Considered for later: requests to TIS signed by the citizen with ID-card or Smart-ID, valid for a limited time. Test: make the Integration Service request TIS data for a personal identification code with no submitted request; expect the request to be refused inside the portal and an alert to be raised.
+
+|R-020
+|If an attacker can run script in the portal's pages (XSS) or show the portal inside a disguised page (overlay or clickjacking), then they can use a citizen's session to submit, take back, or read requests, or make the citizen confirm something they did not intend (found in the Week 11 risk analysis, Spoofing).
+|Medium
+|High
+|Content Security Policy that blocks inline script and framing (`frame-ancestors 'none'`); all user input encoded on output; session cookie `HttpOnly`, `Secure`, `SameSite`; CSRF token on state-changing calls; short idle timeout; a confirmation step that shows what is being submitted or taken back. Signing important submissions with Smart-ID is left as an open question. Test: load a portal page inside a frame on another origin (expect it to be blocked), save a draft with script in the free-text field (expect it to be shown as text), and leave a session idle past the timeout (expect `401`).
+
+|R-021
+|If someone gets an administrator account, or anyone can change the admin attribute in the database, then they can give themselves or others administrator rights and carry out destructive actions without a second check (found in the Week 11 risk analysis, Elevation of privilege).
+|Low
+|High
+|Admin levels defined in planned ADR-0004; an administrator cannot grant rights to themselves, and granting admin rights needs a second administrator; every role change is audited; re-authentication through TARA before destructive admin actions; a change of the admin attribute outside the application raises an alert; regular, tested backups. Test: as an administrator, grant admin rights to yourself and to another account without approval (expect both to be refused and audited); change the attribute directly in the test database (expect an alert); perform a destructive action with an old session (expect re-authentication to be required).
 |===
 
 == Notes

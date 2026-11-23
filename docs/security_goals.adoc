@@ -117,7 +117,7 @@
 |Security goal |Related risks
 
 |SG-001
-|R-005 - TARA integration and authentication behavior
+|R-005 - TARA integration and authentication behavior; R-020 - Session misuse through XSS or overlay
 
 |SG-002
 |R-001 - Authorization model complexity; R-014 - Revoked delegation still works; R-015 - Access to another citizen's request through a changed Request ID; R-017 - Unlimited take-back and resubmission
@@ -135,7 +135,7 @@
 |R-002 - TIS integration assumptions; R-003 - KVKR/Estonian Defence Forces interface assumptions; R-007 - External interface changes
 
 |SG-007
-|R-002 - TIS integration assumptions; R-003 - KVKR/Estonian Defence Forces interface assumptions; R-011 - Concentrated privilege of the Backend Application
+|R-002 - TIS integration assumptions; R-003 - KVKR/Estonian Defence Forces interface assumptions; R-011 - Concentrated privilege of the Backend Application; R-019 - Compromised portal requests any citizen's TIS data
 
 |SG-008
 |R-009 - Incorrect workload assumptions
@@ -144,5 +144,5 @@
 |R-008 - Late privacy requirements
 
 |SG-010
-|R-001 - Authorization model complexity; R-008 - Late audit requirements
+|R-001 - Authorization model complexity; R-008 - Late audit requirements; R-021 - Administrator privilege escalation
 |===

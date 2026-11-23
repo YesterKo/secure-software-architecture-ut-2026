@@ -34,7 +34,7 @@ The full drivers are maintained in separate documents. This section summarizes t
 * link:quality_attributes.adoc[quality_attributes.adoc] - prioritized quality attributes and trade-offs
 * link:qa_scenarios.adoc[qa_scenarios.adoc] - quality attribute scenarios QAS-001 to QAS-004
 * link:security_goals.adoc[security_goals.adoc] - security goals, trust boundaries, data categories, attacker assumptions
-* link:../risk/risk_register.adoc[risk/risk_register.adoc] - technical risks R-001 to R-018
+* link:../risk/risk_register.adoc[risk/risk_register.adoc] - technical risks R-001 to R-021
 
 === 2.1 Business goals
 
@@ -399,7 +399,7 @@ The general ownership rules are in link:../adrs/ADR-0002-data-ownership.adoc[ADR
 
 |The health-assessment request and its status *before KRA accepts it*
 |Portal Database
-|Created by the Backend Application with a portal request ID. Status values: Draft, Received, Pending (waiting for an external system), Forwarded, Take-back requested, Editing (see Taking back and resubmitting).
+|Created by the Backend Application with a portal request ID. Includes the saved draft content of the revision being edited (ADR-0006). Status values: Draft, Received, Pending (waiting for an external system), Forwarded, Take-back requested, Editing (see Taking back and resubmitting).
 
 |The case and its status *after KRA accepts it*
 |KVKR (KRA)
@@ -437,12 +437,13 @@ The portal *accepts first and forwards afterwards*: the citizen's submission is 
 ==== Normal path
 
 . The citizen opens the form. The Backend Application creates a draft request with a random *request ID* in the Portal Database and returns it with the form.
-. The citizen fills in the form, uploads a supporting document, and presses Submit. The Web Application sends the submission with the request ID.
+. The citizen fills in the form; the content is saved to the server as a draft, so they can continue on another device (ADR-0006). They upload a supporting document and press Submit. The Web Application sends the submission with the request ID.
 . The Backend Application checks authorization, validates the input, scans the document, stores it in the Document Store, sets the request to *Received*, and writes an audit event. The citizen sees "Request received" with the request ID.
 . The Backend Application asks the Integration Service to request the required health information from TIS, and then to forward the request and document to KVKR, passing the request ID.
 . KVKR accepts the request and returns its case reference. The Backend Application stores the reference and status snapshot, sets the request to *Forwarded*, and writes an audit event. KVKR is now the data owner.
 . When the citizen opens the status page, the Backend Application fetches the current status from KVKR through the Integration Service, updates the snapshot, and shows the live status.
 
+[#_timeout_case_tis_does_not_answer]
 ==== Timeout case: TIS does not answer
 
 . Step 4 starts, but the Integration Service gets no reply from TIS within its timeout.
@@ -560,7 +561,7 @@ State changes and their audit events are written through an outbox in the Portal
 == 7. Interfaces
 
 * Interface inventory: link:interface_inventory.adoc[interface_inventory.adoc] - all key interfaces with producer, consumer, protocol, authentication, and draft versioning.
-* Portal API specification: link:../api/portal-api.yaml[api/portal-api.yaml] (OpenAPI 3.1) - health-assessment requests: create draft, submit, view status, list, take back, read submitted content (version 0.2.0).
+* Portal API specification: link:../api/portal-api.yaml[api/portal-api.yaml] (OpenAPI 3.1) - health-assessment requests: create and save draft, submit, view status, list, take back, read submitted content (version 0.3.0).
 * Boundaries and conventions: link:../adrs/ADR-0003-interface-boundaries-and-specification.adoc[ADR-0003].
 * Evolution: link:api_evolution_strategy.adoc[api_evolution_strategy.adoc] - the 0.2.0 change, compatibility for old clients, and the deprecation timeline.
 * Security review: link:api_security_review.adoc[api_security_review.adoc] - authorization checks per endpoint and the top API security risks.
@@ -609,5 +610,6 @@ _Not due at Checkpoint 1._ Expected changes include new external interface versi
 * API evolution strategy: link:api_evolution_strategy.adoc[api_evolution_strategy.adoc]
 * API security review: link:api_security_review.adoc[api_security_review.adoc]
 * Security invariants: link:security_invariants.adoc[security_invariants.adoc]
+* Risk analysis (Week 11): link:risk-analysis.adoc[risk-analysis.adoc]
 * Ownership sketch: link:ownership_sketch.adoc[ownership_sketch.adoc]
 * Iteration plan: link:iteration_plan.adoc[iteration_plan.adoc]

@@ -25,7 +25,7 @@ Identifiers follow link:identity_model.adoc[identity_model.adoc]. "Owner" means 
 |Backend Application
 
 |Citizen
-|Take back, read submitted content, resubmit
+|Read or save the draft, take back, read submitted content, resubmit
 |Own health-assessment request
 |Signed in; session Citizen ID equals the request owner; the named revision is current. Take-back also needs `takeBackAllowed`: status Received or Pending, or Forwarded with KRA's release; fewer than 3 earlier take-backs (ADR-0005).
 |Backend Application
@@ -49,7 +49,7 @@ Identifiers follow link:identity_model.adoc[identity_model.adoc]. "Owner" means 
 |Backend Application
 
 |Delegate
-|Submit, take back, withdraw, or re-delegate
+|Read or save the draft, submit, take back, withdraw, or re-delegate
 |Grantor's request or delegation
 |*Denied.* Not delegable under the service rules.
 |Backend Application

@@ -2,62 +2,200 @@
 :toc:
 :toclevels: 2
 
-== Attack resistance analysis
+Memo of the architectural risk analysis workshop (Week 11, 13 November 2026).
+Raw notes from the team brainstorm, translated to English and grouped. The original Estonian notes are in the Git history (commit c644907).
+
+Steps: attack resistance analysis (STRIDE), ambiguity analysis, weakness analysis, then review of the risks.
+
+== Attack resistance analysis (STRIDE)
 
 === Spoofing
 
-Browser session key üle võtta? +
-Muidu TARA kaudu sisse logimine +
-Prg kõik apid browser sessioniga auth, aka session keyga saaks ligipääsu. Saame eeldada, et TARA ei saa spoofida meie security casei jaoks. Mis siis kui keegi teine petab välja selle info? Mida saaks teha oleks session key eluea vähendamine ja soovitaeda inimestel logida välja. XSS oleks vaja checkida, et ei saa teha. Overlay attack, kus inimene arvab, et saab endale kingi, aga hoopiski autendib mingi dokumendi? Selle puhul CSP võiks aidata. Osade asjade signimisel, nt oma terviseandmete saatmiseks võiks olla Smart-idga v millegagi signimine.
+* *Applicable:* login goes through TARA, but after that every API call is authenticated only by the browser session cookie. Whoever has the session key has access.
+* *Assumption:* TARA itself cannot be spoofed for our purposes.
+* *Attacks:*
+** steal the session cookie, e.g. through XSS;
+** trick the user into approving something else: an overlay attack, where the user thinks they are claiming a gift but are actually authenticating or confirming a document.
+* *Countermeasures:*
+** shorter session lifetime; encourage people to log out;
+** secure cookies; check that XSS is not possible;
+** Content Security Policy (also against overlays / framing);
+** for some actions, such as sending your own health data, require signing with Smart-ID or another eID method.
 
 === Tampering
 
-Organisatsioonide vahel X-tee kasutusel. Eeldame, et X-tee säilitab terviklikuse. Kas turvaperimeetri sees on vaja servicite vahel hoida turvalist suhtlust?  Tähtis, et administraatorid ei saaks/ei teeks muudatusi audit logile, jälgida kellele see ligipääs. Vaja ka muretseda selle eest, et kõik userite sisendid oleksid korralikult escaped, nt SQL ja path traversal eest. Dokumentide üles laadimisel peaks olema limiit suurusel ja peaks jälgima, kas sealt annab kuidagi security perimeetrit rikkuda.
+* *Applicable:* data between the portal and other organizations (KVKR, TIS), data between our own services, uploaded documents, audit logs.
+* *Assumption:* between organizations we use X-tee, and we assume X-tee preserves integrity.
+* *Attacks:*
+** changing requests or data in transit;
+** SQL injection, path traversal through user input;
+** malicious or oversized document uploads used to break out of the security perimeter;
+** administrators changing the audit log.
+* *Countermeasures:*
+** HTTPS, X-tee;
+** properly escape / validate all user input, parameterized queries;
+** size limit on uploads, antivirus scanning, check that uploads cannot break the perimeter;
+** administrators must not be able to change the audit log; track who has access to it.
+* *Open question:* do we need secure communication between services *inside* our own security perimeter too?
 
 === Repudiation
 
-Smart-IDga autentitud, kui dokument saadetud. Logifailid vaja hoida turvaliselt. Kui pikalt vaja talletada? Eri asjadel äkki eri pikkus, nt saatmine on tähtis kui mõne staatuse vaatamine. Adminide puhul? Adminide logi/audit failid. Mis siis kui devops nt muudab mingit parameetrit, mis teeb süsteemi ebaturvaliseks? Deployment logi ja branch ruleid, et ei saaks force committida. Eeldame, et välised teenused (TARA, KVKR) järgivad samu põhimõtteid.
+* *Applicable:* citizens submit requests, staff make decisions, admins and DevOps change settings.
+* *Attacks:*
+** a citizen says they never submitted something;
+** staff deny making a decision;
+** admin or DevOps changes a parameter that makes the system insecure, without a trace.
+* *Countermeasures:*
+** a document sent with Smart-ID authentication / signature;
+** audit who did what and when; keep log files secure and protected from editing;
+** separate admin logs / audit files;
+** deployment log; branch protection rules so nobody can force-push.
+* *Open questions:*
+** how long must logs be kept? Maybe different retention per event type - a submission matters more than viewing a status;
+** what about admin actions specifically?
+* *Assumption:* external services (TARA, KVKR) follow the same principles.
 
-=== Information Disclosure
+=== Information disclosure
 
-kaks võimalust: otse api kaudu info saamine ja in transit info ligipääs. Api kaudu on meil piiritletud delegaatide süsteemiga. In transit suhtes kasutame kliendi vahel HTTPS, teenustega X-teed. Peab jälgima, et stringid on escaped. Iga resurssi requestimisel peab checkima ligipääsu. URLid ei tohi sisaldada a la isikukoodi vmdgi, vaid kasutame suvalisi identifikaatoreid.
+* *Applicable:* sensitive health and defence data in the portal.
+* *Two ways to get data:* directly through the API, or by intercepting it in transit.
+* *Attacks:*
+** access someone else's data through the API;
+** intercept traffic;
+** leak data through logs or URLs.
+* *Countermeasures:*
+** API access is limited by the delegation system; access must be checked on every resource request;
+** in transit: HTTPS between client and portal, X-tee to external services;
+** strings must be escaped;
+** URLs must not contain the personal identification code or similar, only random identifiers;
+** avoid sensitive data in logs and notifications.
 
-=== Denial of Service
+=== Denial of service
 
-Web server, backend. Logifailid saavad täis? Cloudflarei laadset toodet saaks kasutada ddosi vastu internetist ligipääsetavatele urlidele. Siis, kui õppused on tulemas, on ressursikasutus suurem. Kas oleks vaja automaatset scaleimist serviceile? Aitaks. Kas on võimalik, et hoopiski DOSime mõnda teist välist teenust? Peab uurima, mis on teiste teenuste võimekused, et vastavalt kas on vaja rate limitimist.
+* *Applicable:* web server and backend, which are reachable from the internet; load is higher around call-ups and exercises.
+* *Attacks:*
+** flood the public API;
+** fill storage with uploads or log files - can log files fill up?
+** too many requests to KVKR / TIS - could *we* end up DoSing an external service?
+* *Countermeasures:*
+** a Cloudflare-like product against DDoS for the internet-facing URLs;
+** rate limiting, upload limits, monitoring;
+** automatic scaling of services would help;
+** limit retries and requests to external services.
+* *To do:* find out the capacity of the external services, to decide whether we need rate limiting towards them.
 
-=== Elevation of Privilege
+=== Elevation of privilege
 
-Vaja hoida koodi updated, et library vead ei annaks võimalust RCE jaoks. Kui näiteks keegi saab admin kontole ligipääsu, siis enne destruktiivse tegevuse tegemist vaja uuesti autentida. Admin sisselogimine samuti TARA kaudu. Databaasis on atribuudi järgi admin defineeritud. Peab tegema regulaarseid backuppe, et isegi kui midagi läheb kaotsi, siis oleks võimalik restoreida backupis. Kellel on ligipääsu muuta atribuudi väärtust? Kas admin saab lisada adminit? I guess mitu levelit administ.
+* *Applicable:* different permissions for citizens, delegates, staff, and admins. Admins also log in through TARA; admin is defined by an attribute in the database.
+* *Attacks:*
+** a vulnerable library leading to remote code execution;
+** someone gets access to an admin account;
+** bypass role checks;
+** change the admin attribute in the database.
+* *Countermeasures:*
+** keep code and libraries updated;
+** permission checks in the backend;
+** re-authenticate before destructive admin actions;
+** regular backups, so data can be restored even if something is lost.
+* *Open questions:*
+** who can change the admin attribute?
+** can an admin add another admin?
+** probably several levels of admin are needed.
 
-== ambiguity
+== Ambiguity analysis
 
-It’s ambiguous sometimes whether we use KVKR case reference or Request ID when communicating with KVKR, as both are sent. Which one should KVKR use? In identity_model.adoc under Lifecycle Change, it is described that both are sent to KVKR. It is also said in the previous chapter that the case reference is stored in our portal database as a mapping only. Should lifecycle change on KVKR side be handled by reference id or the fact that they know that the case reference id changed?
+=== A-1: KVKR case reference or Request ID?
 
-Where is the draft application information saved? We have an api for creating a draft id, but currently the draft body must be saved on the browser session storage or some else solution, because we don’t have an api for saving a draft. For example, a person couldn’t continue a draft on another computer or browser. This behaviour is not actually defined anywhere. Why can’t draft’s be saved on server? Only api that receives actual info right now is the submit. We could/should add an endpoint to save a draft as well.
+* Both identifiers are sent to KVKR, so it is unclear which one KVKR should use to identify the case.
+* link:identity_model.adoc[identity_model.adoc], lifecycle change: both are sent to KVKR. The previous section says the case reference is stored in the Portal Database *as a mapping only*.
+* Question: when KRA changes the case reference, is that handled by the reference ID, or by KVKR knowing that the reference changed?
 
-What assets should be sent with the submission on API? What information can we get from terviseportaal?
+=== A-2: Where is a draft saved?
 
-Takeback is right now ambiguous, as
+* The API can create a draft and return its ID, but there is no endpoint to save the draft's content. The only endpoint that receives content is submit.
+* So the draft body must live in browser session storage or similar. A person cannot continue a draft on another computer or browser.
+* This behaviour is not defined anywhere.
+* Why can't drafts be saved on the server? We could / should add a save-draft endpoint.
 
-. person writes personal health info into request
-. we get personal health info from TIS
-. KVKR will get it in
+=== A-3: What does a submission contain?
 
-Okay we use option b. What ID do we use to get info from TIS? Isikukood? What happens if TIS is offline? How do we handle a takeback request if the data has not been sent to KVKR? Do we increment the revision parameter?
+* Which assets should be sent with the submission in the API?
+* What information can we actually get from the health portal (TIS)?
 
-references: architecture.adoc > Workflow and messaging
+=== A-4: Take-back when health data is involved
 
-“Timeout case: TIS does not answer” the requests between TIS and KVKR is unclear. It seems that both of the services are timed out in this case. We don’t use request ID for TIS, do we?
+Where does the health information in a request come from? Options discussed:
 
-=== external services
+. a. the person writes their health information into the request themselves;
+. b. we get the health information from TIS;
+. c. KVKR gets it some other way.
 
-main data to protect is peoples personal info. Health data is being held by TIS and requested only when a case exists. We send that health data to KVKR.
+*Decision in class: option b* - the portal gets the health information from TIS.
+Follow-up questions:
 
-Should TIS blindly trust our servers and give all data away that we request? We could let the request be signed with the user’s ID-card or Smart-ID and use that signature to get data from TIS. That way even if our servers are compromised, it is harder to get people’s data. Though, we can still get people’s data that have a signed document in our servers. Should it be possible to use the signed document for a limited time only? This depends on the expected length of downtime for TIS.
+* Which ID do we use to get the information from TIS - the personal identification code?
+* What happens if TIS is offline?
+* How do we handle a take-back if the data has not been sent to KVKR yet?
+* Do we increment the revision in that case?
 
-For KVKR it is probably fine that we can query for any request, as there is not that much info.
+=== A-5: "Timeout case: TIS does not answer"
 
-=== Libraries
+* Reference: link:architecture.adoc#_timeout_case_tis_does_not_answer[architecture.adoc, Workflow and messaging, Timeout case].
+* The order of the requests to TIS and KVKR is unclear. It reads as if both services time out in this case.
+* We don't use the Request ID for TIS, do we?
 
-Protocols we have defined. Otherwise we haven’t actually defined what libraries or frameworks we use. What protocols we use? X-tee, OIDC, HTTPS, etc. We will assume that the transfer of data is secure. General security practices apply
+== Weakness analysis
+
+=== External services
+
+* The main data to protect is people's personal information. Health data is held by TIS and requested only when a case exists. We send that health data to KVKR.
+* *TIS:* should TIS blindly trust our servers and give away any data we request?
+** Idea: the request to TIS is signed with the user's ID-card or Smart-ID, and TIS uses that signature to release the data. Then even if our servers are compromised, it is harder to get people's data.
+** But the attacker could still get data for people whose signed request is stored on our servers. Should a signed request be usable for a limited time only? That depends on how long TIS downtime is expected to last.
+* *KVKR:* it is probably fine that we can query any request, as there is not that much information.
+
+=== Libraries and protocols
+
+* We have defined the protocols: X-tee, OIDC, HTTPS.
+* We have not defined which libraries or frameworks we use.
+* We assume the transfer of data is secure. General security practices apply.
+
+== Review of the risks
+
+=== Cross-check with existing documents
+
+What the existing documents already say about the ambiguity questions:
+
+* *A-1:* every forward to KVKR carries the Request ID and revision, which the portal uses for duplicate checks and lookups (link:security_invariants.adoc[security_invariants.adoc], INV-2). The KVKR case reference is display-only in the Portal API. Which identifier KVKR itself uses as the case key is not stated anywhere - still open.
+* *A-2:* confirmed - the Portal API has no save-draft endpoint, and the 30-day draft expiry assumes the draft lives on the server.
+* *A-3:* confirmed - the submission body has only an acknowledgement, a phone number, and free text; document upload is not specified.
+* *A-4:* the identity model says the personal identification code leaves the portal only towards KVKR and TIS. TIS being offline is scenario QAS-001 (Pending state, retry). A take-back before forwarding and the revision increment are in link:../adrs/ADR-0005-take-back-and-resubmission.adoc[ADR-0005]. What is not stated: whether TIS data fetched for revision 1 is fetched again for revision 2.
+* *A-5:* the timeout case only covers TIS; KVKR is called after TIS answers. Whether the Request ID is sent to TIS is not stated in the link:interface_inventory.adoc[interface inventory].
+
+=== Candidate new risks
+
+Findings that are not yet covered by link:../risk/risk_register.adoc[risk_register.adoc]. *To be decided by the team* which go into the register.
+
+* Session theft through XSS, or an overlay / clickjacking attack that makes a citizen confirm something they did not intend (Spoofing). R-005 covers only the TARA integration.
+* A compromised portal can request any citizen's health data from TIS, because TIS trusts the portal's X-tee subsystem (Weakness analysis). Related to SG-007; idea: citizen-signed requests to TIS.
+* Admin privilege escalation: unclear who can set the admin attribute or add admins, no admin levels, no re-authentication for destructive actions (Elevation of privilege). R-011 covers only the Backend Application's store access.
+* Unlogged configuration or deployment changes that weaken security (Repudiation).
+* Draft content kept only in the browser, e.g. on a shared computer, because there is no save-draft endpoint (A-2).
+* Unpatched or vulnerable libraries leading to remote code execution; no libraries chosen yet, so no update process (Elevation of privilege, Libraries).
+* The portal overloading TIS or KVKR during call-ups or exercises (Denial of service). Partly covered by R-009 and R-017, which do not include the external services' capacity.
+
+=== Outcome
+
+Decided by the team after the workshop:
+
+* *Added to the risk register:* R-019 (compromised portal requests any citizen's TIS data), R-020 (session misuse through XSS or overlay), R-021 (administrator privilege escalation).
+* *Architecture change:* save draft content on the server - link:../adrs/ADR-0006-server-side-drafts.adoc[ADR-0006], Portal API 0.3.0. This also removes the "draft content left in the browser" finding.
+* *Not added for now:* unlogged configuration changes, unpatched libraries, and overloading TIS or KVKR. They stay as notes here; the last is partly covered by R-009 and R-017.
+* *Still open:* which identifier KVKR uses as the case key (A-1), what is sent to TIS (A-5), citizen-signed TIS requests, admin roles (planned ADR-0004).
+
+=== Possible architecture changes to discuss
+
+* Add a save-draft endpoint to the Portal API (A-2).
+* Specify which identifier KVKR uses as the case key (A-1) and what is sent to TIS (A-5).
+* Citizen-signed authorization for TIS requests (Weakness analysis).
+* Admin roles and re-authentication for destructive admin actions (planned ADR-0004).
