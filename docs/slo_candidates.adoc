@@ -1,0 +1,103 @@
+= SLO Candidates
+:toc:
+:toclevels: 2
+
+Candidate service level objectives for the Citizen Services Portal, the availability assumptions behind them, and what we will measure (preview for Week 13).
+They make the quality attributes in link:quality_attributes.adoc[quality_attributes.adoc] and the scenarios in link:qa_scenarios.adoc[qa_scenarios.adoc] measurable in operation.
+Runtime units and measurement points are in link:deployment_model.adoc[deployment_model.adoc].
+
+== Availability assumptions
+
+* The government cloud provides two availability zones; one can fail without the other.
+* TARA, X-tee, KVKR, TIS, and the Defence Forces Systems are operated by other organizations, and their availability is *not known* (R-003). The SLOs below therefore measure the portal itself and exclude time when a dependency is down, but the portal must still answer correctly in that time (explicit Pending or unavailable state, QAS-001).
+* While TARA is down nobody can log in. Login availability is tracked separately (SLO-1, note) and not counted against the portal.
+* Planned maintenance is announced in advance and excluded, at most 4 hours per month.
+* Peak load is up to 5 × normal during call-up periods (QAS-004); normal load is still unknown (R-009).
+* All SLOs use a rolling 30-day window.
+
+== Candidates
+
+=== SLO-1: Portal API availability
+
+[cols="1,4"]
+|===
+|Objective |*99.9%* of Portal API requests succeed over 30 days (QA-002).
+|SLI |Requests that did not end in a 5xx response, divided by all requests, measured at the load balancer. `503 TEMPORARILY_UNAVAILABLE` counts as a failure. 4xx responses count as success: the portal worked and refused correctly. `/health` is excluded.
+|Error budget |About 43 minutes of failed requests per 30 days.
+|Note |Login success through TARA is reported next to it as a separate indicator, so TARA outages are visible but do not consume the portal's budget.
+|===
+
+=== SLO-2: Interactive latency
+
+[cols="1,4"]
+|===
+|Objective |*95%* of portal-owned interactive requests complete within *2 seconds* under normal load, and within *3 seconds* at 5 × normal load (QA-005, QAS-004). *99%* of status requests for a forwarded request complete within *5 seconds*, live or with the last known status (QAS-001).
+|SLI |Response time measured at the load balancer, per endpoint group: portal-owned (create, save draft, submit, take-back, list) and status (which may wait for KVKR).
+|Note |The status limit is a promise to the citizen even when KVKR is slow: the Backend Application stops waiting and returns the snapshot.
+|===
+
+=== SLO-3: Forwarding freshness
+
+[cols="1,4"]
+|===
+|Objective |While KVKR and TIS are available, *99%* of accepted submissions are forwarded and acknowledged by KVKR (status Forwarded) within *5 minutes*. *No* accepted submission is lost (QA-007).
+|SLI |Time from "Received" to "Forwarded" per request, from the job table in the Portal Database; count of requests in Received or Pending longer than 5 minutes while the dependencies were up; daily reconciliation of submitted requests against KVKR cases.
+|Note |Time spent waiting for an unavailable dependency is excluded but reported, so we can show KRA and TEHIK how their availability affects citizens.
+|===
+
+=== SLO-4: Audit freshness
+
+[cols="1,4"]
+|===
+|Objective |*99.9%* of audit events are stored in the Audit Store within *5 seconds* of the state change, and *100%* within 1 hour (QA-003, INV-3).
+|SLI |Age of the oldest unsent outbox entry, and the time between writing an outbox entry and the Audit Store confirming it, from the `backend-worker`'s metrics.
+|Note |Breaching the 1-hour limit is treated as an incident, because the audit trail is then incomplete for that period.
+|===
+
+=== SLO-5: Status freshness
+
+[cols="1,4"]
+|===
+|Objective |*95%* of status responses for forwarded requests are live from KVKR, not a snapshot. When a snapshot is shown, *99%* of snapshots are less than *1 hour* old.
+|SLI |Share of status responses with `statusSource` `KVKR_LIVE`, and the age of `statusRetrievedAt` in `SNAPSHOT` responses, from Backend Application metrics.
+|Note |Measures how often citizens see stale information. It mostly depends on KVKR, so it is a candidate for an agreement with KRA rather than a portal-only target.
+|===
+
+== What we will measure (preview for Week 13)
+
+[cols="2,3,2",options="header"]
+|===
+|Measurement |Source |Used by
+
+|Request count and status codes per endpoint
+|Load balancer logs and metrics
+|SLO-1
+
+|Response time per endpoint group
+|Load balancer and `backend-api` metrics
+|SLO-2
+
+|Time in Received / Pending; job retries
+|Job table in the Portal Database; `backend-worker` metrics
+|SLO-3
+
+|Outbox age; Audit Store write confirmations
+|`backend-worker` metrics
+|SLO-4
+
+|`statusSource` share and snapshot age
+|`backend-api` metrics
+|SLO-5
+
+|Dependency availability: TARA logins, X-tee call success per provider
+|`backend-api` and `integration` metrics; synthetic login check
+|All - to exclude dependency outages and show their effect
+|===
+
+Metrics carry endpoint, status code, and timing only; never personal identification codes or request content (R-013).
+
+== Open points
+
+* Normal load is unknown, so the latency targets at 5 × load are provisional until the Phase 4 load tests (R-009).
+* Whether 99.9% is needed for a service most citizens use a few times a year, compared with its cost (QA-012).
+* Dependency availability from RIA, KRA, and TEHIK is needed before any SLO can be offered to them or to citizens.

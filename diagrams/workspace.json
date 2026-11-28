@@ -5,8 +5,630 @@
   "description": "C4 architecture model for the Citizen Services Portal",
   "documentation": {},
   "id": 1,
-  "lastModifiedDate": "2026-10-08T20:25:22Z",
+  "lastModifiedDate": "2026-11-23T14:50:36Z",
   "model": {
+    "deploymentNodes": [
+      {
+        "environment": "Production",
+        "id": "41",
+        "infrastructureNodes": [
+          {
+            "description": "Runs the portal user interface and follows the TARA login redirect.",
+            "environment": "Production",
+            "id": "42",
+            "name": "Web browser",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.device.browser"
+            },
+            "relationships": [
+              {
+                "description": "Requests portal pages and API",
+                "destinationId": "44",
+                "id": "84",
+                "sourceId": "42",
+                "tags": "Relationship",
+                "technology": "HTTPS"
+              },
+              {
+                "description": "Authenticates the user (redirect)",
+                "destinationId": "72",
+                "id": "85",
+                "sourceId": "42",
+                "tags": "Relationship",
+                "technology": "HTTPS, OIDC"
+              }
+            ],
+            "tags": "Element,Infrastructure Node"
+          }
+        ],
+        "instances": "1",
+        "name": "Citizen or staff device",
+        "properties": {
+          "structurizr.dsl.identifier": "prod.device"
+        },
+        "tags": "Element,Deployment Node",
+        "technology": "Desktop or mobile browser"
+      },
+      {
+        "environment": "Production",
+        "id": "43",
+        "infrastructureNodes": [
+          {
+            "description": "Filters attacks and rate-limits traffic before it reaches the portal.",
+            "environment": "Production",
+            "id": "44",
+            "name": "DDoS protection and WAF",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.edge.waf"
+            },
+            "relationships": [
+              {
+                "description": "Forwards filtered traffic",
+                "destinationId": "46",
+                "id": "86",
+                "sourceId": "44",
+                "tags": "Relationship",
+                "technology": "HTTPS"
+              }
+            ],
+            "tags": "Element,Infrastructure Node",
+            "technology": "Cloudflare-like service"
+          }
+        ],
+        "instances": "1",
+        "name": "Edge",
+        "properties": {
+          "structurizr.dsl.identifier": "prod.edge"
+        },
+        "tags": "Element,Deployment Node",
+        "technology": "Managed DDoS protection service"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "containerInstances": [
+                      {
+                        "containerId": "5",
+                        "environment": "Production",
+                        "id": "50",
+                        "instanceId": 1,
+                        "properties": {
+                          "structurizr.dsl.identifier": "prod.gov.k8s.pub.webPod.web"
+                        },
+                        "relationships": [
+                          {
+                            "description": "Requests portal data and operations from",
+                            "destinationId": "53",
+                            "id": "54",
+                            "linkedRelationshipId": "26",
+                            "sourceId": "50"
+                          }
+                        ],
+                        "tags": "Container Instance"
+                      }
+                    ],
+                    "environment": "Production",
+                    "id": "49",
+                    "instances": "2",
+                    "name": "Web Application pod",
+                    "properties": {
+                      "structurizr.dsl.identifier": "prod.gov.k8s.pub.webPod"
+                    },
+                    "tags": "Element,Deployment Node,",
+                    "technology": "Container"
+                  }
+                ],
+                "environment": "Production",
+                "id": "48",
+                "instances": "1",
+                "name": "Public-facing zone",
+                "properties": {
+                  "structurizr.dsl.identifier": "prod.gov.k8s.pub"
+                },
+                "tags": "Element,Deployment Node",
+                "technology": "Namespace with network policies"
+              },
+              {
+                "children": [
+                  {
+                    "containerInstances": [
+                      {
+                        "containerId": "6",
+                        "environment": "Production",
+                        "id": "53",
+                        "instanceId": 1,
+                        "properties": {
+                          "structurizr.dsl.identifier": "prod.gov.k8s.app.backendPod.backend"
+                        },
+                        "relationships": [
+                          {
+                            "description": "Requests external data and operations via",
+                            "destinationId": "56",
+                            "id": "57",
+                            "linkedRelationshipId": "34",
+                            "sourceId": "53"
+                          },
+                          {
+                            "description": "Reads from and writes portal-owned app data",
+                            "destinationId": "60",
+                            "id": "61",
+                            "linkedRelationshipId": "29",
+                            "sourceId": "53"
+                          },
+                          {
+                            "description": "Stores and retrieves documents",
+                            "destinationId": "63",
+                            "id": "64",
+                            "linkedRelationshipId": "30",
+                            "sourceId": "53"
+                          },
+                          {
+                            "description": "Appends audit events and reads permitted audit information",
+                            "destinationId": "66",
+                            "id": "67",
+                            "linkedRelationshipId": "31",
+                            "sourceId": "53"
+                          },
+                          {
+                            "description": "Calls TARA and notification providers through",
+                            "destinationId": "70",
+                            "id": "89",
+                            "sourceId": "53",
+                            "tags": "Relationship",
+                            "technology": "HTTPS"
+                          }
+                        ],
+                        "tags": "Container Instance"
+                      }
+                    ],
+                    "description": "API and background workers (forwarding, audit relay, notifications).",
+                    "environment": "Production",
+                    "id": "52",
+                    "instances": "3",
+                    "name": "Backend Application pod",
+                    "properties": {
+                      "structurizr.dsl.identifier": "prod.gov.k8s.app.backendPod"
+                    },
+                    "tags": "Element,Deployment Node,",
+                    "technology": "Container"
+                  },
+                  {
+                    "containerInstances": [
+                      {
+                        "containerId": "7",
+                        "environment": "Production",
+                        "id": "56",
+                        "instanceId": 1,
+                        "properties": {
+                          "structurizr.dsl.identifier": "prod.gov.k8s.app.integPod.integ"
+                        },
+                        "relationships": [
+                          {
+                            "description": "Sends X-tee requests",
+                            "destinationId": "69",
+                            "id": "88",
+                            "sourceId": "56",
+                            "tags": "Relationship",
+                            "technology": "HTTPS, mutual TLS"
+                          }
+                        ],
+                        "tags": "Container Instance"
+                      }
+                    ],
+                    "environment": "Production",
+                    "id": "55",
+                    "instances": "2",
+                    "name": "Integration Service pod",
+                    "properties": {
+                      "structurizr.dsl.identifier": "prod.gov.k8s.app.integPod"
+                    },
+                    "tags": "Element,Deployment Node,",
+                    "technology": "Container"
+                  }
+                ],
+                "environment": "Production",
+                "id": "51",
+                "instances": "1",
+                "name": "Internal application zone",
+                "properties": {
+                  "structurizr.dsl.identifier": "prod.gov.k8s.app"
+                },
+                "tags": "Element,Deployment Node",
+                "technology": "Namespace with network policies"
+              }
+            ],
+            "description": "Nodes spread over two availability zones.",
+            "environment": "Production",
+            "id": "47",
+            "instances": "1",
+            "name": "Kubernetes cluster",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.gov.k8s"
+            },
+            "tags": "Element,Deployment Node",
+            "technology": "Kubernetes"
+          },
+          {
+            "children": [
+              {
+                "containerInstances": [
+                  {
+                    "containerId": "8",
+                    "environment": "Production",
+                    "id": "60",
+                    "instanceId": 1,
+                    "properties": {
+                      "structurizr.dsl.identifier": "prod.gov.data.pg.db"
+                    },
+                    "tags": "Container Instance"
+                  }
+                ],
+                "description": "Primary and synchronous standby in different zones.",
+                "environment": "Production",
+                "id": "59",
+                "instances": "1",
+                "name": "Portal database cluster",
+                "properties": {
+                  "structurizr.dsl.identifier": "prod.gov.data.pg"
+                },
+                "tags": "Element,Deployment Node",
+                "technology": "PostgreSQL"
+              },
+              {
+                "containerInstances": [
+                  {
+                    "containerId": "9",
+                    "environment": "Production",
+                    "id": "63",
+                    "instanceId": 1,
+                    "properties": {
+                      "structurizr.dsl.identifier": "prod.gov.data.obj.docs"
+                    },
+                    "tags": "Container Instance"
+                  }
+                ],
+                "description": "Encrypted at rest.",
+                "environment": "Production",
+                "id": "62",
+                "instances": "1",
+                "name": "Object storage",
+                "properties": {
+                  "structurizr.dsl.identifier": "prod.gov.data.obj"
+                },
+                "tags": "Element,Deployment Node",
+                "technology": "S3-compatible storage"
+              },
+              {
+                "containerInstances": [
+                  {
+                    "containerId": "10",
+                    "environment": "Production",
+                    "id": "66",
+                    "instanceId": 1,
+                    "properties": {
+                      "structurizr.dsl.identifier": "prod.gov.data.auditDb.audit"
+                    },
+                    "tags": "Container Instance"
+                  }
+                ],
+                "description": "Append-only access for the Backend Application; separate administrators.",
+                "environment": "Production",
+                "id": "65",
+                "instances": "1",
+                "name": "Audit database",
+                "properties": {
+                  "structurizr.dsl.identifier": "prod.gov.data.auditDb"
+                },
+                "tags": "Element,Deployment Node",
+                "technology": "PostgreSQL"
+              }
+            ],
+            "description": "Private subnet; reachable only from the internal application zone.",
+            "environment": "Production",
+            "id": "58",
+            "instances": "1",
+            "name": "Restricted data zone",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.gov.data"
+            },
+            "tags": "Element,Deployment Node",
+            "technology": "Private network"
+          },
+          {
+            "description": "Private subnet for outbound connections.",
+            "environment": "Production",
+            "id": "68",
+            "infrastructureNodes": [
+              {
+                "description": "Signs, time-stamps, and logs X-tee messages for the portal's subsystem.",
+                "environment": "Production",
+                "id": "69",
+                "name": "Portal X-tee Security Server",
+                "properties": {
+                  "structurizr.dsl.identifier": "prod.gov.integration.ss"
+                },
+                "relationships": [
+                  {
+                    "description": "Exchanges signed messages",
+                    "destinationId": "74",
+                    "id": "92",
+                    "sourceId": "69",
+                    "tags": "Relationship",
+                    "technology": "X-tee"
+                  },
+                  {
+                    "description": "Exchanges signed messages",
+                    "destinationId": "77",
+                    "id": "93",
+                    "sourceId": "69",
+                    "tags": "Relationship",
+                    "technology": "X-tee"
+                  },
+                  {
+                    "description": "Exchanges signed messages",
+                    "destinationId": "80",
+                    "id": "94",
+                    "sourceId": "69",
+                    "tags": "Relationship",
+                    "technology": "X-tee"
+                  }
+                ],
+                "tags": "Element,Infrastructure Node",
+                "technology": "X-Road Security Server"
+              },
+              {
+                "description": "Allows outbound calls only to TARA and the notification providers.",
+                "environment": "Production",
+                "id": "70",
+                "name": "Egress proxy",
+                "properties": {
+                  "structurizr.dsl.identifier": "prod.gov.integration.egress"
+                },
+                "relationships": [
+                  {
+                    "description": "Exchanges authorization code for tokens",
+                    "destinationId": "72",
+                    "id": "90",
+                    "sourceId": "70",
+                    "tags": "Relationship",
+                    "technology": "HTTPS, OIDC"
+                  },
+                  {
+                    "description": "Sends notifications",
+                    "destinationId": "83",
+                    "id": "91",
+                    "sourceId": "70",
+                    "tags": "Relationship",
+                    "technology": "HTTPS"
+                  }
+                ],
+                "tags": "Element,Infrastructure Node",
+                "technology": "Forward proxy"
+              }
+            ],
+            "instances": "1",
+            "name": "Integration zone",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.gov.integration"
+            },
+            "tags": "Element,Deployment Node",
+            "technology": "Private network"
+          }
+        ],
+        "description": "Government-managed private cloud, two availability zones.",
+        "environment": "Production",
+        "id": "45",
+        "infrastructureNodes": [
+          {
+            "description": "Terminates TLS and forwards requests to the cluster.",
+            "environment": "Production",
+            "id": "46",
+            "name": "Load balancer",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.gov.lb"
+            },
+            "relationships": [
+              {
+                "description": "Forwards requests",
+                "destinationId": "50",
+                "id": "87",
+                "sourceId": "46",
+                "tags": "Relationship",
+                "technology": "HTTPS"
+              }
+            ],
+            "tags": "Element,Infrastructure Node",
+            "technology": "Layer 7 load balancer"
+          }
+        ],
+        "instances": "1",
+        "name": "Government cloud",
+        "properties": {
+          "structurizr.dsl.identifier": "prod.gov"
+        },
+        "tags": "Element,Deployment Node",
+        "technology": "Private cloud"
+      },
+      {
+        "environment": "Production",
+        "id": "71",
+        "infrastructureNodes": [
+          {
+            "description": "State Authentication Service.",
+            "environment": "Production",
+            "id": "72",
+            "name": "TARA",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.ria.tara"
+            },
+            "tags": "Element,Infrastructure Node",
+            "technology": "OIDC provider"
+          }
+        ],
+        "instances": "1",
+        "name": "RIA",
+        "properties": {
+          "structurizr.dsl.identifier": "prod.ria"
+        },
+        "tags": "Element,Deployment Node",
+        "technology": "External organization"
+      },
+      {
+        "environment": "Production",
+        "id": "73",
+        "infrastructureNodes": [
+          {
+            "environment": "Production",
+            "id": "74",
+            "name": "KRA X-tee Security Server",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.kra.kraSs"
+            },
+            "relationships": [
+              {
+                "description": "Delivers requests to",
+                "destinationId": "75",
+                "id": "95",
+                "sourceId": "74",
+                "tags": "Relationship"
+              }
+            ],
+            "tags": "Element,Infrastructure Node",
+            "technology": "X-Road Security Server"
+          },
+          {
+            "description": "Defence-obligation register.",
+            "environment": "Production",
+            "id": "75",
+            "name": "KVKR",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.kra.kvkr"
+            },
+            "tags": "Element,Infrastructure Node",
+            "technology": "Register"
+          }
+        ],
+        "instances": "1",
+        "name": "KRA",
+        "properties": {
+          "structurizr.dsl.identifier": "prod.kra"
+        },
+        "tags": "Element,Deployment Node",
+        "technology": "External organization"
+      },
+      {
+        "environment": "Production",
+        "id": "76",
+        "infrastructureNodes": [
+          {
+            "environment": "Production",
+            "id": "77",
+            "name": "TEHIK X-tee Security Server",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.tehik.tehikSs"
+            },
+            "relationships": [
+              {
+                "description": "Delivers requests to",
+                "destinationId": "78",
+                "id": "96",
+                "sourceId": "77",
+                "tags": "Relationship"
+              }
+            ],
+            "tags": "Element,Infrastructure Node",
+            "technology": "X-Road Security Server"
+          },
+          {
+            "description": "Health Information System.",
+            "environment": "Production",
+            "id": "78",
+            "name": "TIS",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.tehik.tis"
+            },
+            "tags": "Element,Infrastructure Node",
+            "technology": "Health information system"
+          }
+        ],
+        "instances": "1",
+        "name": "TEHIK",
+        "properties": {
+          "structurizr.dsl.identifier": "prod.tehik"
+        },
+        "tags": "Element,Deployment Node",
+        "technology": "External organization"
+      },
+      {
+        "environment": "Production",
+        "id": "79",
+        "infrastructureNodes": [
+          {
+            "environment": "Production",
+            "id": "80",
+            "name": "Defence Forces X-tee Security Server",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.edf.edfSs"
+            },
+            "relationships": [
+              {
+                "description": "Delivers requests to",
+                "destinationId": "81",
+                "id": "97",
+                "sourceId": "80",
+                "tags": "Relationship"
+              }
+            ],
+            "tags": "Element,Infrastructure Node",
+            "technology": "X-Road Security Server"
+          },
+          {
+            "environment": "Production",
+            "id": "81",
+            "name": "Defence Forces Systems",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.edf.edfSystems"
+            },
+            "tags": "Element,Infrastructure Node",
+            "technology": "Back-end systems"
+          }
+        ],
+        "instances": "1",
+        "name": "Estonian Defence Forces",
+        "properties": {
+          "structurizr.dsl.identifier": "prod.edf"
+        },
+        "tags": "Element,Deployment Node",
+        "technology": "External organization"
+      },
+      {
+        "environment": "Production",
+        "id": "82",
+        "infrastructureNodes": [
+          {
+            "environment": "Production",
+            "id": "83",
+            "name": "Email/SMS gateway",
+            "properties": {
+              "structurizr.dsl.identifier": "prod.providers.notif"
+            },
+            "tags": "Element,Infrastructure Node",
+            "technology": "Provider API"
+          }
+        ],
+        "instances": "1",
+        "name": "Notification providers",
+        "properties": {
+          "structurizr.dsl.identifier": "prod.providers"
+        },
+        "tags": "Element,Deployment Node",
+        "technology": "Third party"
+      }
+    ],
     "people": [
       {
         "description": "Uses digital citizen services through a unified portal.",
@@ -390,8 +1012,8 @@
   },
   "name": "Citizen Services Portal",
   "properties": {
-    "structurizr.inspection.error": "17",
-    "structurizr.dsl": "d29ya3NwYWNlICJDaXRpemVuIFNlcnZpY2VzIFBvcnRhbCIgIkM0IGFyY2hpdGVjdHVyZSBtb2RlbCBmb3IgdGhlIENpdGl6ZW4gU2VydmljZXMgUG9ydGFsIiB7CgogICAgIWlkZW50aWZpZXJzIGhpZXJhcmNoaWNhbAoKICAgIG1vZGVsIHsKICAgICAgICBncm91cCAiVHJ1c3QgYm91bmRhcnk6IFB1YmxpYyBpbnRlcm5ldCAodW50cnVzdGVkKSIgewogICAgICAgICAgICBjaXRpemVuID0gcGVyc29uICJDaXRpemVuIC8gUmVzaWRlbnQiICJVc2VzIGRpZ2l0YWwgY2l0aXplbiBzZXJ2aWNlcyB0aHJvdWdoIGEgdW5pZmllZCBwb3J0YWwuIgogICAgICAgIH0KCiAgICAgICAgZ3JvdXAgIlRydXN0IGJvdW5kYXJ5OiBTdGFmZiBhbmQgb3ZlcnNpZ2h0IChwcml2aWxlZ2VkKSIgewogICAgICAgICAgICBhZG1pbmlzdHJhdG9yID0gcGVyc29uICJBZG1pbmlzdHJhdG9yIC8gSGVscGRlc2sgU3RhZmYiICJQcm92aWRlcyBwZXJtaXR0ZWQgc3VwcG9ydCBhbmQgcGVyZm9ybXMgYXV0aG9yaXplZCBhZG1pbmlzdHJhdGl2ZSB0YXNrcy4iCgogICAgICAgICAgICBhdWRpdG9yID0gcGVyc29uICJBdWRpdG9yIC8gT3ZlcnNpZ2h0IiAiUmV2aWV3cyBwZXJtaXR0ZWQgYXVkaXQgYW5kIHRyYW5zcGFyZW5jeSBpbmZvcm1hdGlvbi4iCiAgICAgICAgfQoKICAgICAgICBwb3J0YWwgPSBzb2Z0d2FyZVN5c3RlbSAiQ2l0aXplbiBTZXJ2aWNlcyBQb3J0YWwiICJQcm92aWRlcyBhIHVuaWZpZWQgZGlnaXRhbCBlbnRyeSBwb2ludCBmb3IgaW50ZXJhY3Rpbmcgd2l0aCBkaWdpdGFsIHNlcnZpY2VzIGFuZCByZWdpc3RyaWVzLiIgewogICAgICAgICAgICBncm91cCAiUHVibGljLWZhY2luZyB6b25lIiB7CiAgICAgICAgICAgICAgICB3ZWIgPSBjb250YWluZXIgIldlYiBBcHBsaWNhdGlvbiIgIlByb3ZpZGVzIHRoZSB1c2VyLWZhY2luZyBpbnRlcmZhY2UgZm9yIGNpdGl6ZW5zLCBzdXBwb3J0IHN0YWZmLCBhbmQgYXVkaXRvcnMuIEhvbGRzIG5vIGF1dGhvcml0YXRpdmUgZGF0YS4iIHsKICAgICAgICAgICAgICAgICAgICB0YWdzICJXZWIiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIGdyb3VwICJJbnRlcm5hbCBhcHBsaWNhdGlvbiB6b25lIiB7CiAgICAgICAgICAgICAgICBiYWNrZW5kID0gY29udGFpbmVyICJCYWNrZW5kIEFwcGxpY2F0aW9uIiAiUHJvdmlkZXMgcG9ydGFsIGJ1c2luZXNzIGxvZ2ljLCBhdXRoZW50aWNhdGlvbiBoYW5kbGluZywgYXV0aG9yaXphdGlvbiwgd29ya2Zsb3cgY29vcmRpbmF0aW9uLCB2YWxpZGF0aW9uLCBkb2N1bWVudCBoYW5kbGluZyAobWFsd2FyZSBzY2FubmluZywgc2lnbmluZyBjb29yZGluYXRpb24pLCBub3RpZmljYXRpb24gaW5pdGlhdGlvbiwgYXVkaXQgZXZlbnQgY3JlYXRpb24sIGFuZCB0aGUgQVBJIHVzZWQgYnkgdGhlIFdlYiBBcHBsaWNhdGlvbi4iCgogICAgICAgICAgICAgICAgaW50ZWdyYXRpb24gPSBjb250YWluZXIgIkludGVncmF0aW9uIFNlcnZpY2UiICJJc29sYXRlcyBleHRlcm5hbC1zeXN0ZW0gaW50ZWdyYXRpb25zIGFuZCBoYW5kbGVzIHN5c3RlbS1zcGVjaWZpYyBjb21tdW5pY2F0aW9uLCBkYXRhIG1hcHBpbmcsIGFuZCBpbnRlZ3JhdGlvbiBmYWlsdXJlcy4gSGFzIG5vIGFjY2VzcyB0byBwb3J0YWwgZGF0YSBzdG9yZXMuIgogICAgICAgICAgICB9CgogICAgICAgICAgICBncm91cCAiUmVzdHJpY3RlZCBkYXRhIHpvbmUiIHsKICAgICAgICAgICAgICAgIGRiID0gY29udGFpbmVyICJQb3J0YWwgRGF0YWJhc2UiICJTdG9yZXMgcG9ydGFsLW93bmVkIGFwcGxpY2F0aW9uIGRhdGEgc3VjaCBhcyBwcmVmZXJlbmNlcywgd29ya2Zsb3cgY29vcmRpbmF0aW9uIHN0YXRlLCBub3RpZmljYXRpb24gbWV0YWRhdGEsIGFuZCBjb25maWd1cmF0aW9uLiIgewogICAgICAgICAgICAgICAgICAgIHRhZ3MgIkRhdGFiYXNlIgogICAgICAgICAgICAgICAgfQoKICAgICAgICAgICAgICAgIGRvY3VtZW50cyA9IGNvbnRhaW5lciAiRG9jdW1lbnQgU3RvcmUiICJTdG9yZXMgdXBsb2FkZWQgZG9jdW1lbnRzIHVudGlsIGNvbmZpcm1lZCBkZWxpdmVyeSB0byB0aGUgcmVzcG9uc2libGUgb3JnYW5pemF0aW9uIG9yIHJldGVudGlvbiBleHBpcnkuIiB7CiAgICAgICAgICAgICAgICAgICAgdGFncyAiU3RvcmUiCiAgICAgICAgICAgICAgICB9CgogICAgICAgICAgICAgICAgYXVkaXQgPSBjb250YWluZXIgIkF1ZGl0IFN0b3JlIiAiU3RvcmVzIHNlY3VyaXR5LXJlbGV2YW50IHBvcnRhbCBhdWRpdCBldmVudHMgYXBwZW5kLW9ubHksIHdpdGggcmVzdHJpY3RlZCBhY2Nlc3MgYW5kIGludGVncml0eSByZXF1aXJlbWVudHMuIiB7CiAgICAgICAgICAgICAgICAgICAgdGFncyAiU3RvcmUiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICB9CgogICAgICAgIGdyb3VwICJUcnVzdCBib3VuZGFyeTogUklBIiB7CiAgICAgICAgICAgIHRhcmEgPSBzb2Z0d2FyZVN5c3RlbSAiU3RhdGUgQXV0aGVudGljYXRpb24gU2VydmljZSAoVEFSQSkiICJFeHRlcm5hbCBpZGVudGl0eSBwcm92aWRlciBvcGVyYXRlZCBieSBSSUEgYW5kIHVzZWQgZm9yIHN0cm9uZyBhdXRoZW50aWNhdGlvbiB3aXRoIHN1cHBvcnRlZCBFc3RvbmlhbiBlSUQgbWV0aG9kcy4iCiAgICAgICAgfQoKICAgICAgICBncm91cCAiVHJ1c3QgYm91bmRhcnk6IEtSQSIgewogICAgICAgICAgICBrcmFTdGFmZiA9IHBlcnNvbiAiS1JBIFN0YWZmIiAiS2FpdHNlcmVzc3Vyc3NpZGUgQW1ldCBzdGFmZiB3aG8gcHJvY2VzcyBkZWZlbmNlLW9ibGlnYXRpb24gcmVxdWVzdHMgYW5kIGlzc3VlIHN1bW1vbnNlcyBhbmQgZGVjaXNpb25zLiIKCiAgICAgICAgICAgIGt2a3IgPSBzb2Z0d2FyZVN5c3RlbSAiS2FpdHNldsOkZWtvaHVzdHVzbGFzdGUgcmVnaXN0ZXIgKEtWS1IpIiAiQXV0aG9yaXRhdGl2ZSBkZWZlbmNlLW9ibGlnYXRpb24gcmVnaXN0ZXIgb3BlcmF0ZWQgYnkgS2FpdHNlcmVzc3Vyc3NpZGUgQW1ldCAoS1JBKS4iCiAgICAgICAgfQoKICAgICAgICBncm91cCAiVHJ1c3QgYm91bmRhcnk6IEVzdG9uaWFuIERlZmVuY2UgRm9yY2VzIiB7CiAgICAgICAgICAgIGVkZlN0YWZmID0gcGVyc29uICJEZWZlbmNlIEZvcmNlcyBTdGFmZiIgIkVzdG9uaWFuIERlZmVuY2UgRm9yY2VzIHN0YWZmIHdobyBwcm9jZXNzIGRlZmVuY2Utc2VydmljZSByZXF1ZXN0cyBhbmQgZGVjaXNpb25zLiIKCiAgICAgICAgICAgIGRlZmVuY2VGb3JjZXMgPSBzb2Z0d2FyZVN5c3RlbSAiRXN0b25pYW4gRGVmZW5jZSBGb3JjZXMgU3lzdGVtcyIgIkF1dGhvcml0YXRpdmUgRGVmZW5jZSBGb3JjZXMgc3lzdGVtcyBwcm92aWRpbmcgZGF0YSBhbmQgZnVuY3Rpb25hbGl0eSB0byBwb3J0YWwgc2VydmljZXMuIgogICAgICAgIH0KCiAgICAgICAgZ3JvdXAgIlRydXN0IGJvdW5kYXJ5OiBURUhJSyIgewogICAgICAgICAgICB0aXMgPSBzb2Z0d2FyZVN5c3RlbSAiSGVhbHRoIEluZm9ybWF0aW9uIFN5c3RlbSAoVElTKSIgIkF1dGhvcml0YXRpdmUgaGVhbHRoIGluZm9ybWF0aW9uIHN5c3RlbSBhY2Nlc3NlZCB0aHJvdWdoIFRFSElLLW1hbmFnZWQgaW50ZXJmYWNlcy4iCiAgICAgICAgfQoKICAgICAgICBncm91cCAiVHJ1c3QgYm91bmRhcnk6IFRoaXJkLXBhcnR5IHByb3ZpZGVycyIgewogICAgICAgICAgICBub3RpZmljYXRpb25Qcm92aWRlcnMgPSBzb2Z0d2FyZVN5c3RlbSAiRW1haWwvU01TIE5vdGlmaWNhdGlvbiBQcm92aWRlcnMiICJUcnVzdGVkIGV4dGVybmFsIHNlcnZpY2VzIHVzZWQgdG8gZGVsaXZlciBwb3J0YWwgbm90aWZpY2F0aW9ucy4iCiAgICAgICAgfQoKICAgICAgICBjaXRpemVuIC0+IHBvcnRhbC53ZWIgIlVzZXMgdG8gYWNjZXNzIGNpdGl6ZW4gc2VydmljZXMiICJIVFRQUyIKICAgICAgICBhZG1pbmlzdHJhdG9yIC0+IHBvcnRhbC53ZWIgIlVzZXMgZm9yIHBlcm1pdHRlZCBzdXBwb3J0IGFuZCBhZG1pbmlzdHJhdGlvbiIgIkhUVFBTIgogICAgICAgIGF1ZGl0b3IgLT4gcG9ydGFsLndlYiAiVXNlcyB0byByZXZpZXcgcGVybWl0dGVkIGF1ZGl0IGFuZCB0cmFuc3BhcmVuY3kgaW5mb3JtYXRpb24iICJIVFRQUyIKCiAgICAgICAga3JhU3RhZmYgLT4ga3ZrciAiUHJvY2Vzc2VzIGZvcndhcmRlZCByZXF1ZXN0cyBhbmQgaXNzdWVzIHN1bW1vbnNlcyBhbmQgZGVjaXNpb25zIGluIgogICAgICAgIGVkZlN0YWZmIC0+IGRlZmVuY2VGb3JjZXMgIlByb2Nlc3NlcyBkZWZlbmNlLXNlcnZpY2UgcmVxdWVzdHMgYW5kIGRlY2lzaW9ucyBpbiIKCiAgICAgICAgcG9ydGFsLndlYiAtPiBwb3J0YWwuYmFja2VuZCAiUmVxdWVzdHMgcG9ydGFsIGRhdGEgYW5kIG9wZXJhdGlvbnMgZnJvbSIKCiAgICAgICAgcG9ydGFsLmJhY2tlbmQgLT4gdGFyYSAiVXNlcyBmb3IgdXNlciBhdXRoZW50aWNhdGlvbiIgIk9JREMiCgogICAgICAgIHBvcnRhbC5iYWNrZW5kIC0+IHBvcnRhbC5kYiAiUmVhZHMgZnJvbSBhbmQgd3JpdGVzIHBvcnRhbC1vd25lZCBhcHAgZGF0YSIKICAgICAgICBwb3J0YWwuYmFja2VuZCAtPiBwb3J0YWwuZG9jdW1lbnRzICJTdG9yZXMgYW5kIHJldHJpZXZlcyBkb2N1bWVudHMiCiAgICAgICAgcG9ydGFsLmJhY2tlbmQgLT4gcG9ydGFsLmF1ZGl0ICJBcHBlbmRzIGF1ZGl0IGV2ZW50cyBhbmQgcmVhZHMgcGVybWl0dGVkIGF1ZGl0IGluZm9ybWF0aW9uIgogICAgICAgIHBvcnRhbC5iYWNrZW5kIC0+IG5vdGlmaWNhdGlvblByb3ZpZGVycyAiU2VuZHMgbm90aWZpY2F0aW9uIHJlcXVlc3RzIHdpdGhvdXQgc2Vuc2l0aXZlIGNvbnRlbnQiCgogICAgICAgIHBvcnRhbC5iYWNrZW5kIC0+IHBvcnRhbC5pbnRlZ3JhdGlvbiAiUmVxdWVzdHMgZXh0ZXJuYWwgZGF0YSBhbmQgb3BlcmF0aW9ucyB2aWEiCgogICAgICAgIHBvcnRhbC5pbnRlZ3JhdGlvbiAtPiBrdmtyICJFeGNoYW5nZXMgcmVxdWlyZWQgZGVmZW5jZS1vYmxpZ2F0aW9uIGRhdGEiICJYLXRlZSAoYXNzdW1lZCkiCiAgICAgICAgcG9ydGFsLmludGVncmF0aW9uIC0+IGRlZmVuY2VGb3JjZXMgIkV4Y2hhbmdlcyByZXF1aXJlZCBkZWZlbmNlLXNlcnZpY2Ugd29ya2Zsb3cgZGF0YSIgIlgtdGVlIChhc3N1bWVkKSIKICAgICAgICBwb3J0YWwuaW50ZWdyYXRpb24gLT4gdGlzICJSZXF1ZXN0cyByZXF1aXJlZCBoZWFsdGggaW5mb3JtYXRpb24iICJYLXRlZSIKICAgIH0KCiAgICB2aWV3cyB7CiAgICAgICAgc3lzdGVtQ29udGV4dCBwb3J0YWwgIkM0Q29udGV4dCIgewogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgaW5jbHVkZSBrcmFTdGFmZiBlZGZTdGFmZgogICAgICAgIH0KCiAgICAgICAgY29udGFpbmVyIHBvcnRhbCAiQzRDb250YWluZXIiIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgfQoKICAgICAgICBzdHlsZXMgewogICAgICAgICAgICBlbGVtZW50ICJFbGVtZW50IiB7CiAgICAgICAgICAgICAgICBjb2xvciAjOWEyOGY4CiAgICAgICAgICAgICAgICBzdHJva2UgIzlhMjhmOAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggNwogICAgICAgICAgICAgICAgc2hhcGUgcm91bmRlZGJveAogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlBlcnNvbiIgewogICAgICAgICAgICAgICAgc2hhcGUgcGVyc29uCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiRGF0YWJhc2UiIHsKICAgICAgICAgICAgICAgIHNoYXBlIGN5bGluZGVyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiQm91bmRhcnkiIHsKICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoIDUKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJHcm91cCIgewogICAgICAgICAgICAgICAgY29sb3IgI2MwMzkyYgogICAgICAgICAgICAgICAgc3Ryb2tlICNjMDM5MmIKICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoIDMKICAgICAgICAgICAgICAgIGZvbnRTaXplIDIyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiV2ViIiB7CiAgICAgICAgICAgICAgICBzaGFwZSB3ZWJicm93c2VyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiU3RvcmUiIHsKICAgICAgICAgICAgICAgIHNoYXBlIGN5bGluZGVyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmVsYXRpb25zaGlwICJSZWxhdGlvbnNoaXAiIHsKICAgICAgICAgICAgICAgIHRoaWNrbmVzcyA0CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgY29uZmlndXJhdGlvbiB7CiAgICAgICAgc2NvcGUgc29mdHdhcmVzeXN0ZW0KICAgIH0KCn0=",
+    "structurizr.inspection.error": "42",
+    "structurizr.dsl": "d29ya3NwYWNlICJDaXRpemVuIFNlcnZpY2VzIFBvcnRhbCIgIkM0IGFyY2hpdGVjdHVyZSBtb2RlbCBmb3IgdGhlIENpdGl6ZW4gU2VydmljZXMgUG9ydGFsIiB7CgogICAgIWlkZW50aWZpZXJzIGhpZXJhcmNoaWNhbAoKICAgIG1vZGVsIHsKICAgICAgICBncm91cCAiVHJ1c3QgYm91bmRhcnk6IFB1YmxpYyBpbnRlcm5ldCAodW50cnVzdGVkKSIgewogICAgICAgICAgICBjaXRpemVuID0gcGVyc29uICJDaXRpemVuIC8gUmVzaWRlbnQiICJVc2VzIGRpZ2l0YWwgY2l0aXplbiBzZXJ2aWNlcyB0aHJvdWdoIGEgdW5pZmllZCBwb3J0YWwuIgogICAgICAgIH0KCiAgICAgICAgZ3JvdXAgIlRydXN0IGJvdW5kYXJ5OiBTdGFmZiBhbmQgb3ZlcnNpZ2h0IChwcml2aWxlZ2VkKSIgewogICAgICAgICAgICBhZG1pbmlzdHJhdG9yID0gcGVyc29uICJBZG1pbmlzdHJhdG9yIC8gSGVscGRlc2sgU3RhZmYiICJQcm92aWRlcyBwZXJtaXR0ZWQgc3VwcG9ydCBhbmQgcGVyZm9ybXMgYXV0aG9yaXplZCBhZG1pbmlzdHJhdGl2ZSB0YXNrcy4iCgogICAgICAgICAgICBhdWRpdG9yID0gcGVyc29uICJBdWRpdG9yIC8gT3ZlcnNpZ2h0IiAiUmV2aWV3cyBwZXJtaXR0ZWQgYXVkaXQgYW5kIHRyYW5zcGFyZW5jeSBpbmZvcm1hdGlvbi4iCiAgICAgICAgfQoKICAgICAgICBwb3J0YWwgPSBzb2Z0d2FyZVN5c3RlbSAiQ2l0aXplbiBTZXJ2aWNlcyBQb3J0YWwiICJQcm92aWRlcyBhIHVuaWZpZWQgZGlnaXRhbCBlbnRyeSBwb2ludCBmb3IgaW50ZXJhY3Rpbmcgd2l0aCBkaWdpdGFsIHNlcnZpY2VzIGFuZCByZWdpc3RyaWVzLiIgewogICAgICAgICAgICBncm91cCAiUHVibGljLWZhY2luZyB6b25lIiB7CiAgICAgICAgICAgICAgICB3ZWIgPSBjb250YWluZXIgIldlYiBBcHBsaWNhdGlvbiIgIlByb3ZpZGVzIHRoZSB1c2VyLWZhY2luZyBpbnRlcmZhY2UgZm9yIGNpdGl6ZW5zLCBzdXBwb3J0IHN0YWZmLCBhbmQgYXVkaXRvcnMuIEhvbGRzIG5vIGF1dGhvcml0YXRpdmUgZGF0YS4iIHsKICAgICAgICAgICAgICAgICAgICB0YWdzICJXZWIiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIGdyb3VwICJJbnRlcm5hbCBhcHBsaWNhdGlvbiB6b25lIiB7CiAgICAgICAgICAgICAgICBiYWNrZW5kID0gY29udGFpbmVyICJCYWNrZW5kIEFwcGxpY2F0aW9uIiAiUHJvdmlkZXMgcG9ydGFsIGJ1c2luZXNzIGxvZ2ljLCBhdXRoZW50aWNhdGlvbiBoYW5kbGluZywgYXV0aG9yaXphdGlvbiwgd29ya2Zsb3cgY29vcmRpbmF0aW9uLCB2YWxpZGF0aW9uLCBkb2N1bWVudCBoYW5kbGluZyAobWFsd2FyZSBzY2FubmluZywgc2lnbmluZyBjb29yZGluYXRpb24pLCBub3RpZmljYXRpb24gaW5pdGlhdGlvbiwgYXVkaXQgZXZlbnQgY3JlYXRpb24sIGFuZCB0aGUgQVBJIHVzZWQgYnkgdGhlIFdlYiBBcHBsaWNhdGlvbi4iCgogICAgICAgICAgICAgICAgaW50ZWdyYXRpb24gPSBjb250YWluZXIgIkludGVncmF0aW9uIFNlcnZpY2UiICJJc29sYXRlcyBleHRlcm5hbC1zeXN0ZW0gaW50ZWdyYXRpb25zIGFuZCBoYW5kbGVzIHN5c3RlbS1zcGVjaWZpYyBjb21tdW5pY2F0aW9uLCBkYXRhIG1hcHBpbmcsIGFuZCBpbnRlZ3JhdGlvbiBmYWlsdXJlcy4gSGFzIG5vIGFjY2VzcyB0byBwb3J0YWwgZGF0YSBzdG9yZXMuIgogICAgICAgICAgICB9CgogICAgICAgICAgICBncm91cCAiUmVzdHJpY3RlZCBkYXRhIHpvbmUiIHsKICAgICAgICAgICAgICAgIGRiID0gY29udGFpbmVyICJQb3J0YWwgRGF0YWJhc2UiICJTdG9yZXMgcG9ydGFsLW93bmVkIGFwcGxpY2F0aW9uIGRhdGEgc3VjaCBhcyBwcmVmZXJlbmNlcywgd29ya2Zsb3cgY29vcmRpbmF0aW9uIHN0YXRlLCBub3RpZmljYXRpb24gbWV0YWRhdGEsIGFuZCBjb25maWd1cmF0aW9uLiIgewogICAgICAgICAgICAgICAgICAgIHRhZ3MgIkRhdGFiYXNlIgogICAgICAgICAgICAgICAgfQoKICAgICAgICAgICAgICAgIGRvY3VtZW50cyA9IGNvbnRhaW5lciAiRG9jdW1lbnQgU3RvcmUiICJTdG9yZXMgdXBsb2FkZWQgZG9jdW1lbnRzIHVudGlsIGNvbmZpcm1lZCBkZWxpdmVyeSB0byB0aGUgcmVzcG9uc2libGUgb3JnYW5pemF0aW9uIG9yIHJldGVudGlvbiBleHBpcnkuIiB7CiAgICAgICAgICAgICAgICAgICAgdGFncyAiU3RvcmUiCiAgICAgICAgICAgICAgICB9CgogICAgICAgICAgICAgICAgYXVkaXQgPSBjb250YWluZXIgIkF1ZGl0IFN0b3JlIiAiU3RvcmVzIHNlY3VyaXR5LXJlbGV2YW50IHBvcnRhbCBhdWRpdCBldmVudHMgYXBwZW5kLW9ubHksIHdpdGggcmVzdHJpY3RlZCBhY2Nlc3MgYW5kIGludGVncml0eSByZXF1aXJlbWVudHMuIiB7CiAgICAgICAgICAgICAgICAgICAgdGFncyAiU3RvcmUiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICB9CgogICAgICAgIGdyb3VwICJUcnVzdCBib3VuZGFyeTogUklBIiB7CiAgICAgICAgICAgIHRhcmEgPSBzb2Z0d2FyZVN5c3RlbSAiU3RhdGUgQXV0aGVudGljYXRpb24gU2VydmljZSAoVEFSQSkiICJFeHRlcm5hbCBpZGVudGl0eSBwcm92aWRlciBvcGVyYXRlZCBieSBSSUEgYW5kIHVzZWQgZm9yIHN0cm9uZyBhdXRoZW50aWNhdGlvbiB3aXRoIHN1cHBvcnRlZCBFc3RvbmlhbiBlSUQgbWV0aG9kcy4iCiAgICAgICAgfQoKICAgICAgICBncm91cCAiVHJ1c3QgYm91bmRhcnk6IEtSQSIgewogICAgICAgICAgICBrcmFTdGFmZiA9IHBlcnNvbiAiS1JBIFN0YWZmIiAiS2FpdHNlcmVzc3Vyc3NpZGUgQW1ldCBzdGFmZiB3aG8gcHJvY2VzcyBkZWZlbmNlLW9ibGlnYXRpb24gcmVxdWVzdHMgYW5kIGlzc3VlIHN1bW1vbnNlcyBhbmQgZGVjaXNpb25zLiIKCiAgICAgICAgICAgIGt2a3IgPSBzb2Z0d2FyZVN5c3RlbSAiS2FpdHNldsOkZWtvaHVzdHVzbGFzdGUgcmVnaXN0ZXIgKEtWS1IpIiAiQXV0aG9yaXRhdGl2ZSBkZWZlbmNlLW9ibGlnYXRpb24gcmVnaXN0ZXIgb3BlcmF0ZWQgYnkgS2FpdHNlcmVzc3Vyc3NpZGUgQW1ldCAoS1JBKS4iCiAgICAgICAgfQoKICAgICAgICBncm91cCAiVHJ1c3QgYm91bmRhcnk6IEVzdG9uaWFuIERlZmVuY2UgRm9yY2VzIiB7CiAgICAgICAgICAgIGVkZlN0YWZmID0gcGVyc29uICJEZWZlbmNlIEZvcmNlcyBTdGFmZiIgIkVzdG9uaWFuIERlZmVuY2UgRm9yY2VzIHN0YWZmIHdobyBwcm9jZXNzIGRlZmVuY2Utc2VydmljZSByZXF1ZXN0cyBhbmQgZGVjaXNpb25zLiIKCiAgICAgICAgICAgIGRlZmVuY2VGb3JjZXMgPSBzb2Z0d2FyZVN5c3RlbSAiRXN0b25pYW4gRGVmZW5jZSBGb3JjZXMgU3lzdGVtcyIgIkF1dGhvcml0YXRpdmUgRGVmZW5jZSBGb3JjZXMgc3lzdGVtcyBwcm92aWRpbmcgZGF0YSBhbmQgZnVuY3Rpb25hbGl0eSB0byBwb3J0YWwgc2VydmljZXMuIgogICAgICAgIH0KCiAgICAgICAgZ3JvdXAgIlRydXN0IGJvdW5kYXJ5OiBURUhJSyIgewogICAgICAgICAgICB0aXMgPSBzb2Z0d2FyZVN5c3RlbSAiSGVhbHRoIEluZm9ybWF0aW9uIFN5c3RlbSAoVElTKSIgIkF1dGhvcml0YXRpdmUgaGVhbHRoIGluZm9ybWF0aW9uIHN5c3RlbSBhY2Nlc3NlZCB0aHJvdWdoIFRFSElLLW1hbmFnZWQgaW50ZXJmYWNlcy4iCiAgICAgICAgfQoKICAgICAgICBncm91cCAiVHJ1c3QgYm91bmRhcnk6IFRoaXJkLXBhcnR5IHByb3ZpZGVycyIgewogICAgICAgICAgICBub3RpZmljYXRpb25Qcm92aWRlcnMgPSBzb2Z0d2FyZVN5c3RlbSAiRW1haWwvU01TIE5vdGlmaWNhdGlvbiBQcm92aWRlcnMiICJUcnVzdGVkIGV4dGVybmFsIHNlcnZpY2VzIHVzZWQgdG8gZGVsaXZlciBwb3J0YWwgbm90aWZpY2F0aW9ucy4iCiAgICAgICAgfQoKICAgICAgICBjaXRpemVuIC0+IHBvcnRhbC53ZWIgIlVzZXMgdG8gYWNjZXNzIGNpdGl6ZW4gc2VydmljZXMiICJIVFRQUyIKICAgICAgICBhZG1pbmlzdHJhdG9yIC0+IHBvcnRhbC53ZWIgIlVzZXMgZm9yIHBlcm1pdHRlZCBzdXBwb3J0IGFuZCBhZG1pbmlzdHJhdGlvbiIgIkhUVFBTIgogICAgICAgIGF1ZGl0b3IgLT4gcG9ydGFsLndlYiAiVXNlcyB0byByZXZpZXcgcGVybWl0dGVkIGF1ZGl0IGFuZCB0cmFuc3BhcmVuY3kgaW5mb3JtYXRpb24iICJIVFRQUyIKCiAgICAgICAga3JhU3RhZmYgLT4ga3ZrciAiUHJvY2Vzc2VzIGZvcndhcmRlZCByZXF1ZXN0cyBhbmQgaXNzdWVzIHN1bW1vbnNlcyBhbmQgZGVjaXNpb25zIGluIgogICAgICAgIGVkZlN0YWZmIC0+IGRlZmVuY2VGb3JjZXMgIlByb2Nlc3NlcyBkZWZlbmNlLXNlcnZpY2UgcmVxdWVzdHMgYW5kIGRlY2lzaW9ucyBpbiIKCiAgICAgICAgcG9ydGFsLndlYiAtPiBwb3J0YWwuYmFja2VuZCAiUmVxdWVzdHMgcG9ydGFsIGRhdGEgYW5kIG9wZXJhdGlvbnMgZnJvbSIKCiAgICAgICAgcG9ydGFsLmJhY2tlbmQgLT4gdGFyYSAiVXNlcyBmb3IgdXNlciBhdXRoZW50aWNhdGlvbiIgIk9JREMiCgogICAgICAgIHBvcnRhbC5iYWNrZW5kIC0+IHBvcnRhbC5kYiAiUmVhZHMgZnJvbSBhbmQgd3JpdGVzIHBvcnRhbC1vd25lZCBhcHAgZGF0YSIKICAgICAgICBwb3J0YWwuYmFja2VuZCAtPiBwb3J0YWwuZG9jdW1lbnRzICJTdG9yZXMgYW5kIHJldHJpZXZlcyBkb2N1bWVudHMiCiAgICAgICAgcG9ydGFsLmJhY2tlbmQgLT4gcG9ydGFsLmF1ZGl0ICJBcHBlbmRzIGF1ZGl0IGV2ZW50cyBhbmQgcmVhZHMgcGVybWl0dGVkIGF1ZGl0IGluZm9ybWF0aW9uIgogICAgICAgIHBvcnRhbC5iYWNrZW5kIC0+IG5vdGlmaWNhdGlvblByb3ZpZGVycyAiU2VuZHMgbm90aWZpY2F0aW9uIHJlcXVlc3RzIHdpdGhvdXQgc2Vuc2l0aXZlIGNvbnRlbnQiCgogICAgICAgIHBvcnRhbC5iYWNrZW5kIC0+IHBvcnRhbC5pbnRlZ3JhdGlvbiAiUmVxdWVzdHMgZXh0ZXJuYWwgZGF0YSBhbmQgb3BlcmF0aW9ucyB2aWEiCgogICAgICAgIHBvcnRhbC5pbnRlZ3JhdGlvbiAtPiBrdmtyICJFeGNoYW5nZXMgcmVxdWlyZWQgZGVmZW5jZS1vYmxpZ2F0aW9uIGRhdGEiICJYLXRlZSAoYXNzdW1lZCkiCiAgICAgICAgcG9ydGFsLmludGVncmF0aW9uIC0+IGRlZmVuY2VGb3JjZXMgIkV4Y2hhbmdlcyByZXF1aXJlZCBkZWZlbmNlLXNlcnZpY2Ugd29ya2Zsb3cgZGF0YSIgIlgtdGVlIChhc3N1bWVkKSIKICAgICAgICBwb3J0YWwuaW50ZWdyYXRpb24gLT4gdGlzICJSZXF1ZXN0cyByZXF1aXJlZCBoZWFsdGggaW5mb3JtYXRpb24iICJYLXRlZSIKCiAgICAgICAgcHJvZCA9IGRlcGxveW1lbnRFbnZpcm9ubWVudCAiUHJvZHVjdGlvbiIgewogICAgICAgICAgICBkZXZpY2UgPSBkZXBsb3ltZW50Tm9kZSAiQ2l0aXplbiBvciBzdGFmZiBkZXZpY2UiICIiICJEZXNrdG9wIG9yIG1vYmlsZSBicm93c2VyIiB7CiAgICAgICAgICAgICAgICBicm93c2VyID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJXZWIgYnJvd3NlciIgIlJ1bnMgdGhlIHBvcnRhbCB1c2VyIGludGVyZmFjZSBhbmQgZm9sbG93cyB0aGUgVEFSQSBsb2dpbiByZWRpcmVjdC4iCiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIGVkZ2UgPSBkZXBsb3ltZW50Tm9kZSAiRWRnZSIgIiIgIk1hbmFnZWQgRERvUyBwcm90ZWN0aW9uIHNlcnZpY2UiIHsKICAgICAgICAgICAgICAgIHdhZiA9IGluZnJhc3RydWN0dXJlTm9kZSAiRERvUyBwcm90ZWN0aW9uIGFuZCBXQUYiICJGaWx0ZXJzIGF0dGFja3MgYW5kIHJhdGUtbGltaXRzIHRyYWZmaWMgYmVmb3JlIGl0IHJlYWNoZXMgdGhlIHBvcnRhbC4iICJDbG91ZGZsYXJlLWxpa2Ugc2VydmljZSIKICAgICAgICAgICAgfQoKICAgICAgICAgICAgZ292ID0gZGVwbG95bWVudE5vZGUgIkdvdmVybm1lbnQgY2xvdWQiICJHb3Zlcm5tZW50LW1hbmFnZWQgcHJpdmF0ZSBjbG91ZCwgdHdvIGF2YWlsYWJpbGl0eSB6b25lcy4iICJQcml2YXRlIGNsb3VkIiB7CiAgICAgICAgICAgICAgICBsYiA9IGluZnJhc3RydWN0dXJlTm9kZSAiTG9hZCBiYWxhbmNlciIgIlRlcm1pbmF0ZXMgVExTIGFuZCBmb3J3YXJkcyByZXF1ZXN0cyB0byB0aGUgY2x1c3Rlci4iICJMYXllciA3IGxvYWQgYmFsYW5jZXIiCgogICAgICAgICAgICAgICAgazhzID0gZGVwbG95bWVudE5vZGUgIkt1YmVybmV0ZXMgY2x1c3RlciIgIk5vZGVzIHNwcmVhZCBvdmVyIHR3byBhdmFpbGFiaWxpdHkgem9uZXMuIiAiS3ViZXJuZXRlcyIgewogICAgICAgICAgICAgICAgICAgIHB1YiA9IGRlcGxveW1lbnROb2RlICJQdWJsaWMtZmFjaW5nIHpvbmUiICIiICJOYW1lc3BhY2Ugd2l0aCBuZXR3b3JrIHBvbGljaWVzIiB7CiAgICAgICAgICAgICAgICAgICAgICAgIHdlYlBvZCA9IGRlcGxveW1lbnROb2RlICJXZWIgQXBwbGljYXRpb24gcG9kIiAiIiAiQ29udGFpbmVyIiAiIiAyIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIHdlYiA9IGNvbnRhaW5lckluc3RhbmNlIHBvcnRhbC53ZWIKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBhcHAgPSBkZXBsb3ltZW50Tm9kZSAiSW50ZXJuYWwgYXBwbGljYXRpb24gem9uZSIgIiIgIk5hbWVzcGFjZSB3aXRoIG5ldHdvcmsgcG9saWNpZXMiIHsKICAgICAgICAgICAgICAgICAgICAgICAgYmFja2VuZFBvZCA9IGRlcGxveW1lbnROb2RlICJCYWNrZW5kIEFwcGxpY2F0aW9uIHBvZCIgIkFQSSBhbmQgYmFja2dyb3VuZCB3b3JrZXJzIChmb3J3YXJkaW5nLCBhdWRpdCByZWxheSwgbm90aWZpY2F0aW9ucykuIiAiQ29udGFpbmVyIiAiIiAzIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGJhY2tlbmQgPSBjb250YWluZXJJbnN0YW5jZSBwb3J0YWwuYmFja2VuZAogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIGludGVnUG9kID0gZGVwbG95bWVudE5vZGUgIkludGVncmF0aW9uIFNlcnZpY2UgcG9kIiAiIiAiQ29udGFpbmVyIiAiIiAyIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIGludGVnID0gY29udGFpbmVySW5zdGFuY2UgcG9ydGFsLmludGVncmF0aW9uCiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CgogICAgICAgICAgICAgICAgZGF0YSA9IGRlcGxveW1lbnROb2RlICJSZXN0cmljdGVkIGRhdGEgem9uZSIgIlByaXZhdGUgc3VibmV0OyByZWFjaGFibGUgb25seSBmcm9tIHRoZSBpbnRlcm5hbCBhcHBsaWNhdGlvbiB6b25lLiIgIlByaXZhdGUgbmV0d29yayIgewogICAgICAgICAgICAgICAgICAgIHBnID0gZGVwbG95bWVudE5vZGUgIlBvcnRhbCBkYXRhYmFzZSBjbHVzdGVyIiAiUHJpbWFyeSBhbmQgc3luY2hyb25vdXMgc3RhbmRieSBpbiBkaWZmZXJlbnQgem9uZXMuIiAiUG9zdGdyZVNRTCIgewogICAgICAgICAgICAgICAgICAgICAgICBkYiA9IGNvbnRhaW5lckluc3RhbmNlIHBvcnRhbC5kYgogICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICBvYmogPSBkZXBsb3ltZW50Tm9kZSAiT2JqZWN0IHN0b3JhZ2UiICJFbmNyeXB0ZWQgYXQgcmVzdC4iICJTMy1jb21wYXRpYmxlIHN0b3JhZ2UiIHsKICAgICAgICAgICAgICAgICAgICAgICAgZG9jcyA9IGNvbnRhaW5lckluc3RhbmNlIHBvcnRhbC5kb2N1bWVudHMKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgYXVkaXREYiA9IGRlcGxveW1lbnROb2RlICJBdWRpdCBkYXRhYmFzZSIgIkFwcGVuZC1vbmx5IGFjY2VzcyBmb3IgdGhlIEJhY2tlbmQgQXBwbGljYXRpb247IHNlcGFyYXRlIGFkbWluaXN0cmF0b3JzLiIgIlBvc3RncmVTUUwiIHsKICAgICAgICAgICAgICAgICAgICAgICAgYXVkaXQgPSBjb250YWluZXJJbnN0YW5jZSBwb3J0YWwuYXVkaXQKICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CgogICAgICAgICAgICAgICAgaW50ZWdyYXRpb24gPSBkZXBsb3ltZW50Tm9kZSAiSW50ZWdyYXRpb24gem9uZSIgIlByaXZhdGUgc3VibmV0IGZvciBvdXRib3VuZCBjb25uZWN0aW9ucy4iICJQcml2YXRlIG5ldHdvcmsiIHsKICAgICAgICAgICAgICAgICAgICBzcyA9IGluZnJhc3RydWN0dXJlTm9kZSAiUG9ydGFsIFgtdGVlIFNlY3VyaXR5IFNlcnZlciIgIlNpZ25zLCB0aW1lLXN0YW1wcywgYW5kIGxvZ3MgWC10ZWUgbWVzc2FnZXMgZm9yIHRoZSBwb3J0YWwncyBzdWJzeXN0ZW0uIiAiWC1Sb2FkIFNlY3VyaXR5IFNlcnZlciIKICAgICAgICAgICAgICAgICAgICBlZ3Jlc3MgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIkVncmVzcyBwcm94eSIgIkFsbG93cyBvdXRib3VuZCBjYWxscyBvbmx5IHRvIFRBUkEgYW5kIHRoZSBub3RpZmljYXRpb24gcHJvdmlkZXJzLiIgIkZvcndhcmQgcHJveHkiCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIHJpYSA9IGRlcGxveW1lbnROb2RlICJSSUEiICIiICJFeHRlcm5hbCBvcmdhbml6YXRpb24iIHsKICAgICAgICAgICAgICAgIHRhcmEgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIlRBUkEiICJTdGF0ZSBBdXRoZW50aWNhdGlvbiBTZXJ2aWNlLiIgIk9JREMgcHJvdmlkZXIiCiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIGtyYSA9IGRlcGxveW1lbnROb2RlICJLUkEiICIiICJFeHRlcm5hbCBvcmdhbml6YXRpb24iIHsKICAgICAgICAgICAgICAgIGtyYVNzID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJLUkEgWC10ZWUgU2VjdXJpdHkgU2VydmVyIiAiIiAiWC1Sb2FkIFNlY3VyaXR5IFNlcnZlciIKICAgICAgICAgICAgICAgIGt2a3IgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIktWS1IiICJEZWZlbmNlLW9ibGlnYXRpb24gcmVnaXN0ZXIuIiAiUmVnaXN0ZXIiCiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIHRlaGlrID0gZGVwbG95bWVudE5vZGUgIlRFSElLIiAiIiAiRXh0ZXJuYWwgb3JnYW5pemF0aW9uIiB7CiAgICAgICAgICAgICAgICB0ZWhpa1NzID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJURUhJSyBYLXRlZSBTZWN1cml0eSBTZXJ2ZXIiICIiICJYLVJvYWQgU2VjdXJpdHkgU2VydmVyIgogICAgICAgICAgICAgICAgdGlzID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJUSVMiICJIZWFsdGggSW5mb3JtYXRpb24gU3lzdGVtLiIgIkhlYWx0aCBpbmZvcm1hdGlvbiBzeXN0ZW0iCiAgICAgICAgICAgIH0KCiAgICAgICAgICAgIGVkZiA9IGRlcGxveW1lbnROb2RlICJFc3RvbmlhbiBEZWZlbmNlIEZvcmNlcyIgIiIgIkV4dGVybmFsIG9yZ2FuaXphdGlvbiIgewogICAgICAgICAgICAgICAgZWRmU3MgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIkRlZmVuY2UgRm9yY2VzIFgtdGVlIFNlY3VyaXR5IFNlcnZlciIgIiIgIlgtUm9hZCBTZWN1cml0eSBTZXJ2ZXIiCiAgICAgICAgICAgICAgICBlZGZTeXN0ZW1zID0gaW5mcmFzdHJ1Y3R1cmVOb2RlICJEZWZlbmNlIEZvcmNlcyBTeXN0ZW1zIiAiIiAiQmFjay1lbmQgc3lzdGVtcyIKICAgICAgICAgICAgfQoKICAgICAgICAgICAgcHJvdmlkZXJzID0gZGVwbG95bWVudE5vZGUgIk5vdGlmaWNhdGlvbiBwcm92aWRlcnMiICIiICJUaGlyZCBwYXJ0eSIgewogICAgICAgICAgICAgICAgbm90aWYgPSBpbmZyYXN0cnVjdHVyZU5vZGUgIkVtYWlsL1NNUyBnYXRld2F5IiAiIiAiUHJvdmlkZXIgQVBJIgogICAgICAgICAgICB9CgogICAgICAgICAgICBwcm9kLmRldmljZS5icm93c2VyIC0+IHByb2QuZWRnZS53YWYgIlJlcXVlc3RzIHBvcnRhbCBwYWdlcyBhbmQgQVBJIiAiSFRUUFMiCiAgICAgICAgICAgIHByb2QuZGV2aWNlLmJyb3dzZXIgLT4gcHJvZC5yaWEudGFyYSAiQXV0aGVudGljYXRlcyB0aGUgdXNlciAocmVkaXJlY3QpIiAiSFRUUFMsIE9JREMiCiAgICAgICAgICAgIHByb2QuZWRnZS53YWYgLT4gcHJvZC5nb3YubGIgIkZvcndhcmRzIGZpbHRlcmVkIHRyYWZmaWMiICJIVFRQUyIKICAgICAgICAgICAgcHJvZC5nb3YubGIgLT4gcHJvZC5nb3YuazhzLnB1Yi53ZWJQb2Qud2ViICJGb3J3YXJkcyByZXF1ZXN0cyIgIkhUVFBTIgogICAgICAgICAgICBwcm9kLmdvdi5rOHMuYXBwLmludGVnUG9kLmludGVnIC0+IHByb2QuZ292LmludGVncmF0aW9uLnNzICJTZW5kcyBYLXRlZSByZXF1ZXN0cyIgIkhUVFBTLCBtdXR1YWwgVExTIgogICAgICAgICAgICBwcm9kLmdvdi5rOHMuYXBwLmJhY2tlbmRQb2QuYmFja2VuZCAtPiBwcm9kLmdvdi5pbnRlZ3JhdGlvbi5lZ3Jlc3MgIkNhbGxzIFRBUkEgYW5kIG5vdGlmaWNhdGlvbiBwcm92aWRlcnMgdGhyb3VnaCIgIkhUVFBTIgogICAgICAgICAgICBwcm9kLmdvdi5pbnRlZ3JhdGlvbi5lZ3Jlc3MgLT4gcHJvZC5yaWEudGFyYSAiRXhjaGFuZ2VzIGF1dGhvcml6YXRpb24gY29kZSBmb3IgdG9rZW5zIiAiSFRUUFMsIE9JREMiCiAgICAgICAgICAgIHByb2QuZ292LmludGVncmF0aW9uLmVncmVzcyAtPiBwcm9kLnByb3ZpZGVycy5ub3RpZiAiU2VuZHMgbm90aWZpY2F0aW9ucyIgIkhUVFBTIgogICAgICAgICAgICBwcm9kLmdvdi5pbnRlZ3JhdGlvbi5zcyAtPiBwcm9kLmtyYS5rcmFTcyAiRXhjaGFuZ2VzIHNpZ25lZCBtZXNzYWdlcyIgIlgtdGVlIgogICAgICAgICAgICBwcm9kLmdvdi5pbnRlZ3JhdGlvbi5zcyAtPiBwcm9kLnRlaGlrLnRlaGlrU3MgIkV4Y2hhbmdlcyBzaWduZWQgbWVzc2FnZXMiICJYLXRlZSIKICAgICAgICAgICAgcHJvZC5nb3YuaW50ZWdyYXRpb24uc3MgLT4gcHJvZC5lZGYuZWRmU3MgIkV4Y2hhbmdlcyBzaWduZWQgbWVzc2FnZXMiICJYLXRlZSIKICAgICAgICAgICAgcHJvZC5rcmEua3JhU3MgLT4gcHJvZC5rcmEua3ZrciAiRGVsaXZlcnMgcmVxdWVzdHMgdG8iCiAgICAgICAgICAgIHByb2QudGVoaWsudGVoaWtTcyAtPiBwcm9kLnRlaGlrLnRpcyAiRGVsaXZlcnMgcmVxdWVzdHMgdG8iCiAgICAgICAgICAgIHByb2QuZWRmLmVkZlNzIC0+IHByb2QuZWRmLmVkZlN5c3RlbXMgIkRlbGl2ZXJzIHJlcXVlc3RzIHRvIgogICAgICAgIH0KICAgIH0KCiAgICB2aWV3cyB7CiAgICAgICAgc3lzdGVtQ29udGV4dCBwb3J0YWwgIkM0Q29udGV4dCIgewogICAgICAgICAgICBpbmNsdWRlICoKICAgICAgICAgICAgaW5jbHVkZSBrcmFTdGFmZiBlZGZTdGFmZgogICAgICAgIH0KCiAgICAgICAgY29udGFpbmVyIHBvcnRhbCAiQzRDb250YWluZXIiIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgfQoKICAgICAgICBkZXBsb3ltZW50ICogcHJvZCAiQzREZXBsb3ltZW50IiAiUHJvZHVjdGlvbiBkZXBsb3ltZW50IG9mIHRoZSBDaXRpemVuIFNlcnZpY2VzIFBvcnRhbC4iIHsKICAgICAgICAgICAgaW5jbHVkZSAqCiAgICAgICAgfQoKICAgICAgICBzdHlsZXMgewogICAgICAgICAgICBlbGVtZW50ICJFbGVtZW50IiB7CiAgICAgICAgICAgICAgICBjb2xvciAjOWEyOGY4CiAgICAgICAgICAgICAgICBzdHJva2UgIzlhMjhmOAogICAgICAgICAgICAgICAgc3Ryb2tlV2lkdGggNwogICAgICAgICAgICAgICAgc2hhcGUgcm91bmRlZGJveAogICAgICAgICAgICB9CiAgICAgICAgICAgIGVsZW1lbnQgIlBlcnNvbiIgewogICAgICAgICAgICAgICAgc2hhcGUgcGVyc29uCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiRGF0YWJhc2UiIHsKICAgICAgICAgICAgICAgIHNoYXBlIGN5bGluZGVyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiQm91bmRhcnkiIHsKICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoIDUKICAgICAgICAgICAgfQogICAgICAgICAgICBlbGVtZW50ICJHcm91cCIgewogICAgICAgICAgICAgICAgY29sb3IgI2MwMzkyYgogICAgICAgICAgICAgICAgc3Ryb2tlICNjMDM5MmIKICAgICAgICAgICAgICAgIHN0cm9rZVdpZHRoIDMKICAgICAgICAgICAgICAgIGZvbnRTaXplIDIyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiV2ViIiB7CiAgICAgICAgICAgICAgICBzaGFwZSB3ZWJicm93c2VyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgZWxlbWVudCAiU3RvcmUiIHsKICAgICAgICAgICAgICAgIHNoYXBlIGN5bGluZGVyCiAgICAgICAgICAgIH0KICAgICAgICAgICAgcmVsYXRpb25zaGlwICJSZWxhdGlvbnNoaXAiIHsKICAgICAgICAgICAgICAgIHRoaWNrbmVzcyA0CiAgICAgICAgICAgIH0KICAgICAgICB9CiAgICB9CgogICAgY29uZmlndXJhdGlvbiB7CiAgICAgICAgc2NvcGUgc29mdHdhcmVzeXN0ZW0KICAgIH0KCn0=",
     "structurizr.inspection.info": "0",
     "structurizr.inspection.ignore": "0",
     "structurizr.inspection.warning": "0"
@@ -434,6 +1056,10 @@
           {
             "shape": "WebBrowser",
             "tag": "Web"
+          },
+          {
+            "tag": "Container Instance",
+            "height": 400
           }
         ],
         "relationships": [
@@ -448,8 +1074,8 @@
     "containerViews": [
       {
         "dimensions": {
-          "width": 3900,
-          "height": 2500
+          "height": 2500,
+          "width": 3900
         },
         "elements": [
           {
@@ -571,11 +1197,278 @@
         "softwareSystemId": "4"
       }
     ],
+    "deploymentViews": [
+      {
+        "description": "Production deployment of the Citizen Services Portal.",
+        "elements": [
+          {
+            "id": "41",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "42",
+            "x": 100,
+            "y": 1400
+          },
+          {
+            "id": "43",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "44",
+            "x": 800,
+            "y": 1400
+          },
+          {
+            "id": "45",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "46",
+            "x": 1450,
+            "y": 1450
+          },
+          {
+            "id": "47",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "48",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "49",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "50",
+            "x": 2000,
+            "y": 1450
+          },
+          {
+            "id": "51",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "52",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "53",
+            "x": 2700,
+            "y": 1350
+          },
+          {
+            "id": "55",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "56",
+            "x": 3300,
+            "y": 1650
+          },
+          {
+            "id": "58",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "59",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "60",
+            "x": 2150,
+            "y": 2750
+          },
+          {
+            "id": "62",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "63",
+            "x": 3250,
+            "y": 2750
+          },
+          {
+            "id": "65",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "66",
+            "x": 2700,
+            "y": 2750
+          },
+          {
+            "id": "68",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "69",
+            "x": 4000,
+            "y": 1650
+          },
+          {
+            "id": "70",
+            "x": 4000,
+            "y": 800
+          },
+          {
+            "id": "71",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "72",
+            "x": 2700,
+            "y": 100
+          },
+          {
+            "id": "73",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "74",
+            "x": 4750,
+            "y": 1250
+          },
+          {
+            "id": "75",
+            "x": 5350,
+            "y": 1250
+          },
+          {
+            "id": "76",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "77",
+            "x": 4750,
+            "y": 1800
+          },
+          {
+            "id": "78",
+            "x": 5350,
+            "y": 1800
+          },
+          {
+            "id": "79",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "80",
+            "x": 4750,
+            "y": 2350
+          },
+          {
+            "id": "81",
+            "x": 5350,
+            "y": 2350
+          },
+          {
+            "id": "82",
+            "x": 0,
+            "y": 0
+          },
+          {
+            "id": "83",
+            "x": 4750,
+            "y": 700
+          }
+        ],
+        "environment": "Production",
+        "key": "C4Deployment",
+        "name": "Deployment View: Production",
+        "order": 3,
+        "relationships": [
+          {
+            "id": "54"
+          },
+          {
+            "id": "57"
+          },
+          {
+            "id": "61",
+            "position": 72
+          },
+          {
+            "id": "64",
+            "position": 72
+          },
+          {
+            "id": "67",
+            "position": 72
+          },
+          {
+            "id": "84"
+          },
+          {
+            "id": "85"
+          },
+          {
+            "id": "86"
+          },
+          {
+            "id": "87"
+          },
+          {
+            "id": "88"
+          },
+          {
+            "id": "89"
+          },
+          {
+            "id": "90"
+          },
+          {
+            "id": "91"
+          },
+          {
+            "id": "92"
+          },
+          {
+            "id": "93"
+          },
+          {
+            "id": "94"
+          },
+          {
+            "id": "95"
+          },
+          {
+            "id": "96"
+          },
+          {
+            "id": "97"
+          }
+        ],
+        "dimensions": {
+          "width": 6150,
+          "height": 3650
+        }
+      }
+    ],
     "systemContextViews": [
       {
         "dimensions": {
-          "width": 2900,
-          "height": 2900
+          "height": 2900,
+          "width": 2900
         },
         "elements": [
           {

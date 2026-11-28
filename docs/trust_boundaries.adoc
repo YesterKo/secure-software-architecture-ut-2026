@@ -1,0 +1,80 @@
+= Trust Boundaries
+:toc:
+:toclevels: 2
+
+Key trust boundaries of the deployed Citizen Services Portal, what crosses each one, and the authentication and authorization mechanisms at each crossing.
+This refines the initial list in link:security_goals.adoc#_trust_boundaries[security_goals.adoc] with the networks from link:deployment_model.adoc[deployment_model.adoc].
+
+== Boundaries
+
+[cols="1,3,3,3,3",options="header"]
+|===
+|ID |Boundary |What crosses it |Authentication |Authorization
+
+|TB-1
+|*Internet ↔ portal edge* (citizen or staff device to the DDoS protection, load balancer, and Web Application)
+|Page requests and Portal API calls: draft and submission content, status, take-backs. Responses with personal and case data.
+|TLS (server certificate). Session cookie (`HttpOnly`, `Secure`, `SameSite`) set after TARA login; CSRF token on state-changing calls. Unauthenticated: only `/health` and the login start.
+|None at the edge beyond rate limits and WAF rules. All decisions are made by the Backend Application (TB-2).
+
+|TB-2
+|*Web Application ↔ Backend Application* (public-facing zone to internal application zone)
+|Portal API calls with the session cookie.
+|Session validated by the Backend Application on every call; level of assurance checked. Network policy: only `web` pods may reach `backend-api`.
+|Shared authorization step on every call: owner or current delegation, action allowed, state and revision current (link:access_control_matrix.adoc[access control matrix], link:api_security_review.adoc[API security review]). Fails closed with `503` if the decision cannot be made reliably (INV-1).
+
+|TB-3
+|*Browser and Backend Application ↔ TARA*
+|Login redirect; authorization code; ID token with the TARA subject (personal identification code) and level of assurance.
+|TLS; portal client registration (client ID and secret) for the token request; ID token signature checked against TARA's published keys; issuer, audience, nonce, and expiry checked.
+|TARA only authenticates. The portal decides what the person may do.
+
+|TB-4
+|*Backend Application ↔ Integration Service* (inside the internal application zone)
+|Forward, lookup, release, and status calls with Request ID, revision, and the personal identification code where KVKR or TIS needs it.
+|Mutual TLS with service certificates (`backend-application`, `integration-service`).
+|The Integration Service accepts only the `backend-application` identity and requests TIS data only for submitted requests (R-019). It makes no decisions about citizens.
+
+|TB-5
+|*Application zone ↔ restricted data zone* (Backend Application to Portal Database, Document Store, Audit Store)
+|Portal-owned data, documents, audit events.
+|TLS to each store; separate credentials per store from the secrets manager. Network policy: only `backend-api` and `backend-worker` may connect.
+|Least privilege per store: read/write on the Portal Database and Document Store, *append-only* on the Audit Store (R-011, R-018). Database administrators of the Portal Database have no write access to the Audit Store.
+
+|TB-6
+|*Portal ↔ other organizations over X-tee* (Integration Service to the portal's Security Server; Security Server to KRA, TEHIK, and Defence Forces Security Servers)
+|Forwarded requests (Request ID, revision, content), case status, release answers, health information from TIS.
+|Mutual TLS between the Integration Service and the portal's Security Server. Between Security Servers: X-tee certificates; every message is signed, time-stamped, and logged by both Security Servers.
+|Each provider (KRA, TEHIK, Defence Forces) grants the portal's subsystem access to specific services. The portal cannot call services it has not been granted.
+
+|TB-7
+|*Backend Application ↔ notification providers* (through the egress proxy)
+|Contact details and a "please log in" message. No health, defence, or case details (SG-009).
+|TLS; provider-issued API credentials.
+|The egress proxy allows only the configured providers and TARA. The provider has no access to portal data.
+
+|TB-8
+|*Citizen functions ↔ staff and administrator functions* (logical, inside the same containers)
+|Staff support actions, audit views, role changes.
+|Staff and administrators log in through TARA, like citizens. Re-authentication before destructive admin actions (R-021).
+|Roles for staff (planned ADR-0004). Granting admin rights needs a second administrator; role changes are audited. Known gap: not separated at container level (architecture.adoc, section 11).
+
+|TB-9
+|*Operations ↔ production* (CI/CD pipeline and infrastructure administrators)
+|Container images, configuration, infrastructure changes.
+|Pipeline identity with signed images; individual administrator accounts with multi-factor authentication through a bastion.
+|Only the pipeline deploys; branch protection and reviews on the repository; all deployments and administrator sessions are logged (risk analysis, Repudiation).
+
+|TB-10
+|*Between environments* (development and test ↔ production)
+|Nothing except signed container images, promoted by the pipeline.
+|Separate credentials, keys, and X-tee subsystems per environment.
+|No production data or secrets in lower environments.
+|===
+
+== Notes
+
+* *Where the important decisions happen:* TB-2. Every other boundary authenticates the caller, but whether a person may see or change a request is decided only in the Backend Application's shared authorization step.
+* *Trust we place in others:* we trust TARA's authentication result (TB-3) and the X-tee Security Servers' message signing (TB-6). We do not trust anything arriving at TB-1, including the Web Application's own requests.
+* *Data that crosses the most boundaries:* the personal identification code crosses TB-1 never, TB-3 inbound once per login, TB-4 and TB-6 outbound only where KVKR or TIS needs it (R-013).
+* *Open:* whether TB-4 needs mutual TLS given that both services are in the same zone was raised in the risk analysis (Tampering). We keep it, because it is what limits a compromised pod in the zone (SG-007).

@@ -1,0 +1,173 @@
+= Deployment Model
+:toc:
+:toclevels: 2
+
+How the Citizen Services Portal runs: environments, production topology, and the runtime units of each container.
+The containers are those of the C4 container view (link:architecture.adoc#_4_containers[architecture.adoc, section 4]). Trust boundaries are in link:trust_boundaries.adoc[trust_boundaries.adoc]; availability targets in link:slo_candidates.adoc[slo_candidates.adoc].
+
+Assumption from link:drivers.adoc[drivers.adoc]: the portal runs in a government-managed cloud or data centre. The specific provider and products below are design choices for this model, not confirmed procurement decisions.
+
+== Environments
+
+[cols="1,3,3,3",options="header"]
+|===
+|Aspect |Development |Test (staging) |Production
+
+|Purpose
+|Daily development and automated tests.
+|Integration tests against real test systems, failure-injection tests (R-006, R-016), load tests (R-009), release candidates.
+|Real citizens, real data.
+
+|Infrastructure
+|Developers' machines plus a small shared Kubernetes namespace.
+|Same topology as production, smaller: one availability zone, one replica of each pod.
+|Topology below: two availability zones, multiple replicas.
+
+|Data
+|Synthetic data only.
+|Synthetic data only. Never a copy of production data.
+|Real personal, defence, and health data.
+
+|TARA
+|TARA demo environment with test identities.
+|TARA demo environment.
+|TARA production.
+
+|X-tee
+|X-tee development instance (`ee-dev`) or mocks.
+|X-tee test instance (`ee-test`).
+|X-tee production instance (`EE`).
+
+|KVKR, TIS, Defence Forces Systems
+|Contract-tested mocks.
+|Their test environments where available; otherwise the same mocks (R-010).
+|Production systems.
+
+|Notification providers
+|Captured locally, nothing sent.
+|Provider sandbox; messages go only to team addresses.
+|Production providers.
+
+|Access
+|The team.
+|The team; deployment only through the pipeline.
+|No direct human access to data. Deployment only through the pipeline; infrastructure access through a bastion with individual accounts and multi-factor authentication, logged.
+|===
+
+*Rules across environments:*
+
+* The *same container image* moves from test to production; images are built once by the pipeline, signed, and only signed images are deployed.
+* Each environment has its *own credentials, keys, and X-tee subsystem*. No secret from production exists in another environment.
+* Production data never leaves production; tests use synthetic data.
+* Configuration changes go through the repository and the pipeline, with branch protection and no force-push (risk analysis, Repudiation).
+
+== Production topology
+
+image::../diagrams/c4-deployment.png[C4 deployment diagram, production]
+
+Source: link:../diagrams/workspace.dsl[diagrams/workspace.dsl], view `C4Deployment`.
+
+*Question answered:* where each container runs in production, which networks separate them, and how traffic reaches the portal and the external organizations.
+
+=== Nodes and networks
+
+[cols="2,3,3",options="header"]
+|===
+|Node / network |Runs |Notes
+
+|Edge: DDoS protection and WAF
+|Managed service in front of the portal.
+|Filters attacks and applies coarse rate limits before traffic reaches the cloud (SG-008, risk analysis DoS).
+
+|Load balancer
+|Layer 7 load balancer in the government cloud.
+|Terminates TLS from the internet and forwards to the public-facing zone only.
+
+|Kubernetes cluster, public-facing zone
+|Web Application pods (2+).
+|Namespace with network policies: may receive traffic only from the load balancer and call only the Backend Application.
+
+|Kubernetes cluster, internal application zone
+|Backend Application pods (3+); Integration Service pods (2+).
+|No inbound traffic from the internet. The Backend Application reaches the data zone and the egress proxy; the Integration Service reaches only the X-tee Security Server.
+
+|Restricted data zone
+|Portal Database (PostgreSQL primary with a synchronous standby in the other zone); Document Store (S3-compatible object storage, encrypted); Audit Store (separate PostgreSQL database, append-only access).
+|Private subnet, reachable only from the Backend Application. Encrypted backups; restores tested regularly (risk analysis, EoP).
+
+|Integration zone
+|Portal X-tee Security Server; egress proxy.
+|The Security Server holds the portal's X-tee keys and signs, time-stamps, and logs every X-tee message. The egress proxy allows outbound HTTPS only to TARA and the notification providers.
+
+|External organizations
+|TARA (RIA); KVKR behind KRA's Security Server; TIS behind TEHIK's Security Server; Defence Forces Systems behind their Security Server; notification providers.
+|Outside our control. Reached only through the Security Server or the egress proxy.
+|===
+
+=== Runtime units
+
+[cols="2,2,3,1",options="header"]
+|===
+|C4 container |Runtime unit |Responsibility at runtime |Replicas (prod)
+
+|Web Application
+|`web` deployment
+|Serves the user interface.
+|2+
+
+|Backend Application
+|`backend-api` deployment
+|Portal API: sessions, authorization, validation, submissions, take-backs, drafts.
+|3+
+
+|Backend Application
+|`backend-worker` deployment
+|Background work from database tables: forwarding with retries, audit outbox relay (INV-3), notifications, draft expiry.
+|2+
+
+|Integration Service
+|`integration` deployment
+|Adapters for KVKR, TIS, and Defence Forces Systems; calls the X-tee Security Server.
+|2+
+
+|Portal Database
+|PostgreSQL cluster
+|Portal-owned data, workflow state, outbox and job tables.
+|1 primary + 1 standby
+
+|Document Store
+|Object storage bucket
+|Uploaded documents until delivery.
+|Managed
+
+|Audit Store
+|PostgreSQL database
+|Append-only audit events.
+|1 primary + 1 standby
+|===
+
+The API and the worker are the same C4 container (Backend Application) deployed twice with different roles, so a burst of API traffic cannot starve forwarding and auditing, and the other way round.
+
+=== Message broker
+
+There is *no message broker* (link:../adrs/ADR-0003-interface-boundaries-and-specification.adoc[ADR-0003]). Background work - forwarding, retries, audit relay, notifications - is driven by job and outbox tables in the Portal Database, written in the same transaction as the state change. This keeps the at-most-once and exactly-one-audit-event rules (link:security_invariants.adoc[INV-2, INV-3]) inside one database. A broker would be reconsidered if the worker's polling load grows too large.
+
+=== Supporting services
+
+* *Secrets:* a secrets manager provides database credentials, service certificates, and provider API keys to pods at runtime. X-tee keys stay in the Security Server.
+* *Observability:* logs, metrics, and traces go to a monitoring stack in the internal network. Logs contain Citizen IDs and Request IDs, never personal identification codes or request content (R-013). The measurements behind the SLO candidates come from here.
+* *CI/CD pipeline:* builds, signs, and deploys images; only the pipeline can deploy to test and production.
+
+== Failure behaviour
+
+* *One availability zone lost:* pods run in the other zone; the database standby is promoted. Expected interruption: minutes.
+* *Portal Database primary lost:* the synchronous standby is promoted; no accepted request is lost (QA-007).
+* *Audit Store unavailable:* state changes continue; events wait in the outbox and an alert fires after 5 seconds (INV-3).
+* *KVKR or TIS unavailable:* requests become Pending; the status page shows the last known status (QAS-001).
+* *TARA unavailable:* nobody can log in; existing sessions continue (known inconsistency in architecture.adoc, section 11).
+
+== Open points
+
+* The government cloud provider and its availability-zone setup are assumed, not chosen.
+* Whether the Defence Forces Systems can be reached through the public X-tee instance is unconfirmed (R-003).
+* Capacity numbers (pod sizes, replica counts) wait for the load tests in iteration Phase 4 (R-009).

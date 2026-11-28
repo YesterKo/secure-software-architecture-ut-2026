@@ -23,8 +23,8 @@ It integrates with KVKR (KRA), Estonian Defence Forces Systems, and the Health I
 
 == Current status
 
-* Week: 11 (Checkpoint 2)
-* Main focus this week: Checkpoint 2 - one connected story from identity and access through the take-back API change to the late-answer failure timeline (see the walkthrough below)
+* Week: 12
+* Main focus this week: systems architecture - deployment model and C4 deployment view, trust boundary mapping, and SLO candidates
 * Number-one driver: QA-001 Security & Privacy of health and defence-related personal data
 * Biggest open question: do KVKR, TIS, and Estonian Defence Forces Systems provide machine-to-machine interfaces suitable for the required workflows?
 * Biggest technical risk: R-003 / R-002 - unsuitable or unavailable external-system interfaces (addressed first in iteration Phase 1)
@@ -48,6 +48,9 @@ It integrates with KVKR (KRA), Estonian Defence Forces Systems, and the Health I
 * API security review: link:docs/api_security_review.adoc[docs/api_security_review.adoc]
 * Security invariants: link:docs/security_invariants.adoc[docs/security_invariants.adoc]
 * Risk analysis (Week 11 workshop): link:docs/risk-analysis.adoc[docs/risk-analysis.adoc]
+* Deployment model: link:docs/deployment_model.adoc[docs/deployment_model.adoc]
+* Trust boundaries: link:docs/trust_boundaries.adoc[docs/trust_boundaries.adoc]
+* SLO candidates: link:docs/slo_candidates.adoc[docs/slo_candidates.adoc]
 * Team contract: link:docs/team_contract.adoc[docs/team_contract.adoc]
 * Risk register: link:risk/risk_register.adoc[risk/risk_register.adoc]
 * ADR index: link:adrs/README.adoc[adrs/README.adoc]

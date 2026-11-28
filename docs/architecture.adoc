@@ -572,7 +572,10 @@ _Not due at Checkpoint 1._ Current inputs: link:security_goals.adoc[security_goa
 
 == 9. Deployment and operations
 
-_Not due at Checkpoint 1._ Link to deployment, observability, and recovery notes in link:../ops/[ops/].
+* Deployment model: link:deployment_model.adoc[deployment_model.adoc] - development, test, and production environments; production topology with the C4 deployment diagram; runtime units of each container.
+* Trust boundaries: link:trust_boundaries.adoc[trust_boundaries.adoc] - what crosses each boundary and the authentication and authorization at each crossing.
+* SLO candidates: link:slo_candidates.adoc[slo_candidates.adoc] - availability assumptions, five candidate SLOs, and what we will measure.
+* Operations notes: link:../ops/[ops/].
 
 == 10. Evolution plan
 
