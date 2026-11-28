@@ -1,0 +1,113 @@
+= Observability Plan
+:toc:
+:toclevels: 2
+
+How we notice and investigate problems in one workflow: *a citizen submits a health-assessment request, the portal forwards it to KVKR, and the citizen or a delegate views its status* (link:../docs/architecture.adoc#_workflow_and_messaging[architecture.adoc, Workflow and messaging]).
+Runtime units are from link:../docs/deployment_model.adoc[deployment_model.adoc]. The security rule kept in view is *INV-1*: after a revocation is committed, the former delegate is denied (link:../docs/security_invariants.adoc[security_invariants.adoc]).
+Where each signal comes from: link:instrumentation_map.adoc[instrumentation_map.adoc].
+
+== SLO
+
+Based on *SLO-3* in link:../docs/slo_candidates.adoc[slo_candidates.adoc].
+
+[cols="1,4"]
+|===
+|Target
+|*99%* of accepted submissions reach status *Forwarded* (acknowledged by KVKR, case reference stored) within *5 minutes* of being accepted.
+
+|Time window
+|Rolling 30 days.
+
+|Which operations count
+|Every accepted submission: each Request ID and revision that received `202` with status Received, counted *once*, when it is 5 minutes old. A resubmission after a take-back is a new revision and counts separately. Draft saves, status views, and rejected submissions (4xx) do not count.
+
+|Success
+|The request is Forwarded within 5 minutes.
+
+|Failure
+|Still Received or Pending after 5 minutes; forwarding gave up after its retry limit; or the request was lost.
+
+|Missing results
+|A submission whose outcome cannot be determined counts as a *failure*, not as excluded. Every "submitted" audit event in the Audit Store must have a matching request in the Portal Database: a daily reconciliation counts submissions with no matching request, or no outcome, as lost and raises an alert. A minute with no data from the `backend-worker` is marked unknown and counts against the budget until it is backfilled from the job table.
+
+|Excluded
+|Time when KVKR or TIS is confirmed unavailable by the dependency probes (not by our own errors). Excluded time is reported separately.
+
+|Error budget
+|1% of accepted submissions in 30 days.
+|===
+
+== Measurements
+
+[cols="1,3,3",options="header"]
+|===
+|ID |Measurement |Why it helps
+
+|M1
+|*Oldest pending age* - age of the oldest request in Received or Pending, in seconds.
+|The user-visible delay: the citizen sees "Received - waiting" for this long. Drives the alert below.
+
+|M2
+|*Forwarding outcomes per provider* - counts per minute of forwards completed, retried, and timed out with unknown outcome, for KVKR and TIS.
+|Tells whether a delay is ours or a dependency's, and shows unknown outcomes that hold take-backs in the settle window (INV-2).
+
+|M3
+|*Status responses* - share of status responses served live versus from a snapshot, and status response time (95th percentile).
+|What the citizen actually sees on the status page (QAS-001); a rise in snapshots means KVKR is slow or down.
+
+|M4
+|*Access decisions on requests* (security signal) - per minute: denials of delegated access (`DELEGATION_NOT_FOUND_OR_INACTIVE`, `REQUEST_NOT_FOUND_OR_NO_ACCESS`) and fail-closed `503 TEMPORARILY_UNAVAILABLE` responses.
+|A spike in denials can mean someone is probing other people's Request IDs (R-015). Fail-closed responses mean the authorization step cannot read delegations (INV-1).
+|===
+
+== Audit event: delegated status view
+
+One audit event in this workflow: the decision when a delegate opens the grantor's request status.
+
+[cols="1,3",options="header"]
+|===
+|Field |Example and meaning
+
+|Event ID |`3b1e0c6e-...` - random UUID; for state changes, derived from Request ID, revision, and transition (INV-3).
+|Time |`2026-11-27T10:42:05.318Z` - UTC, milliseconds, from the `backend-api` clock (NTP-synchronised).
+|Source service |`backend-api` (Backend Application).
+|Actor |Delegate's *Citizen ID*. Never the personal identification code.
+|Represented citizen |Grantor's *Citizen ID*, plus the delegation ID.
+|Action |`health-assessment-request.view-status`
+|Resource reference |`health-assessment-request/+{requestId}+`, revision 2.
+|Policy version |`access-policy 2026.11.1` - version of the authorization and service rules that made the decision.
+|Decision |`deny`, reason `DELEGATION_REVOKED` (or `allow`).
+|Outcome |`404 REQUEST_NOT_FOUND_OR_NO_ACCESS` returned, no data sent.
+|Operation ID |The trace ID of the request, e.g. `4bf92f3577b34da6a3ce929d0e0e4736`; also returned to the user as `traceId`.
+|===
+
+*Who can read it:* Auditors through the restricted audit view; the security team during an incident; the represented citizen through the transparency view, which shows only the delegate's name, time, and action (QA-009).Helpdesk staff and Portal Database administrators cannot read the Audit Store.
+
+*Retention:* 5 years, then deleted. This is our assumption until the legal retention rules are confirmed (QA-010, risk analysis Repudiation).
+
+== Following an operation across services
+
+* *Trace context:* W3C Trace Context (`traceparent` header). The load balancer or `backend-api` starts a trace if the request has none. The trace ID is the *operation ID*: it appears in logs, metrics exemplars, audit events, and the `traceId` of error responses, so helpdesk staff can quote it.
+* *Across the asynchronous step:* there is no message broker; `backend-api` writes the job row with the trace ID in the same transaction as the submission. When `backend-worker` picks up the job it starts a new span *linked* to the original trace.
+* *Worker to Integration Service:* `traceparent` is sent as an HTTP header over mutual TLS.
+* *Over X-tee:* the Integration Service logs the trace ID together with the X-tee message ID; the portal's Security Server logs the same message ID, so a forward can be matched with what KRA or TEHIK received.
+* *Business key:* Request ID plus revision ties together all operations on one request, including retries days later.
+* Traces and logs carry Citizen IDs and Request IDs only, never personal identification codes or request content (R-013).
+
+== Alert: forwarding stalled
+
+[cols="1,4"]
+|===
+|Trigger
+|M1, oldest pending age, above *5 minutes* for *5 consecutive minutes*, while the dependency probes report KVKR and TIS as available.
+
+|Notified
+|The portal on-call engineer (paged). If not acknowledged within 15 minutes, the portal service owner.
+
+|First action
+|Open the forwarding dashboard: check that `backend-worker` pods are running and processing jobs, that the Portal Database is reachable, and M2 for timeouts. If the database is lost, follow link:incident_playbook.adoc[incident_playbook.adoc].
+|===
+
+A second, slower alert fires when more than half of the 30-day error budget has been used.
+
+*If telemetry stops arriving:* every `backend-worker` and the metrics collector send a heartbeat every minute. If no heartbeat or no M1 value arrives for *5 minutes*, a "telemetry missing" alert pages the on-call engineer. Missing data is never read as healthy: service health is *unknown* until the collection path is checked, and the gap counts against the SLO until it is backfilled from the job table.

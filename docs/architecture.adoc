@@ -575,7 +575,12 @@ _Not due at Checkpoint 1._ Current inputs: link:security_goals.adoc[security_goa
 * Deployment model: link:deployment_model.adoc[deployment_model.adoc] - development, test, and production environments; production topology with the C4 deployment diagram; runtime units of each container.
 * Trust boundaries: link:trust_boundaries.adoc[trust_boundaries.adoc] - what crosses each boundary and the authentication and authorization at each crossing.
 * SLO candidates: link:slo_candidates.adoc[slo_candidates.adoc] - availability assumptions, five candidate SLOs, and what we will measure.
-* Operations notes: link:../ops/[ops/].
+* Observability, backups, and recovery for the submit-forward-status workflow (link:../ops/[ops/]):
+** Observability plan: link:../ops/observability_plan.adoc[observability_plan.adoc]
+** Instrumentation map: link:../ops/instrumentation_map.adoc[instrumentation_map.adoc]
+** Backup and recovery: link:../ops/backup_recovery.adoc[backup_recovery.adoc]
+** Incident playbook: link:../ops/incident_playbook.adoc[incident_playbook.adoc]
+
 
 == 10. Evolution plan
 

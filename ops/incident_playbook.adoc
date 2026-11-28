@@ -1,0 +1,72 @@
+= Incident Playbook: Portal Database lost
+
+Response checklist for losing the Portal Database (primary and standby). Recovery steps are in link:backup_recovery.adoc[backup_recovery.adoc]; signals and alerts in link:observability_plan.adoc[observability_plan.adoc].
+
+== Roles
+
+[cols="1,3",options="header"]
+|===
+|Role |Responsibility
+
+|Incident coordinator
+|The portal on-call lead. Declares the incident, keeps the timeline, decides what to pause, and coordinates the people below.
+
+|Database / platform engineer
+|Restore and reconciliation.
+
+|Security officer
+|Protects evidence, checks permissions after the restore (INV-1), decides whether this is a personal data breach, and is the second person for the restore.
+
+|Communications lead
+|The service owner or helpdesk lead. Portal banner, helpdesk script, messages to citizens, contact with KRA and TEHIK.
+|===
+
+== Checklist
+
+=== 1. Detect and declare
+
+* [ ] Alert received: forwarding stalled, database unreachable, or a 5xx spike.
+* [ ] If telemetry is missing, treat health as *unknown* and check the database directly.
+* [ ] On-call engineer confirms that both database nodes are lost or corrupted and declares the incident; the incident coordinator takes over.
+
+=== 2. Establish user impact
+
+* [ ] Which functions fail: submitting, saving drafts, status, delegated views, take-backs.
+* [ ] Since when: first failed request in the load balancer metrics and `backend-api` logs.
+* [ ] How many citizens: failed requests per Citizen ID in the logs; accepted submissions near the failure from the Audit Store.
+* [ ] Whether forwarding to KVKR was in progress, from M2 and the Integration Service logs.
+
+=== 3. Pause and protect
+
+* [ ] Close state-changing calls: maintenance page for submit, take-back, and draft saves.
+* [ ] Stop `backend-worker`: no forwards, retries, or notifications on unknown state.
+* [ ] Disable delegated access until permissions are reconciled (INV-1).
+* [ ] Keep the broken cluster and its logs; snapshot them for investigation.
+* [ ] Freeze deployments, except the restore.
+* [ ] If an attack is suspected: rotate database credentials now and involve the security officer before restoring.
+
+=== 4. Recover
+
+* [ ] Follow the restore order in link:backup_recovery.adoc#_restore_order_and_checks[backup_recovery.adoc]: restore point, restore, rotate credentials, reconcile permissions, reconcile with KVKR, reconcile the audit trail.
+* [ ] Record the times of each step against the 4-hour RTO.
+
+=== 5. Communicate
+
+* [ ] *Within 30 minutes:* portal banner, "Submitting requests is temporarily unavailable. Requests you have already submitted are safe." Use the second sentence only while it is known to be true.
+* [ ] Helpdesk script with the same message; the helpdesk records operation IDs that citizens quote.
+* [ ] Inform KRA and TEHIK that forwarding is paused and some requests may arrive late.
+* [ ] *After recovery:* citizens whose submissions were lost within the RPO get a notification to log in, with the message "Please submit your request again" shown after login - no details in the email or SMS (SG-009).
+* [ ] If personal data was exposed or altered by an attack, the security officer informs the data protection officer; the supervisory authority must be notified within 72 hours of becoming aware of a personal data breach.
+
+=== 6. Check and authorize reopening
+
+* [ ] Database / platform engineer: the checks before reopening in backup_recovery.adoc have passed.
+* [ ] Security officer: revocations replayed, a revoked delegate is denied, credentials rotated.
+* [ ] One synthetic end-to-end submission forwarded within 5 minutes.
+* [ ] *Incident coordinator and service owner authorize reopening together.* Then start `backend-worker`, reopen submissions, and re-enable delegated access, in that order.
+* [ ] Watch M1 and M4 for the first hour after reopening.
+
+=== 7. Afterwards
+
+* [ ] Post-incident review within 5 working days: timeline, actual data loss compared to the RPO, actual time compared to the RTO, and follow-up actions.
+* [ ] Update this playbook and the restore test with what was learned.

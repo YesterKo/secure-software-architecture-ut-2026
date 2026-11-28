@@ -1,0 +1,114 @@
+= Backup and Recovery
+:toc:
+:toclevels: 2
+
+Recovery plan for one failure in the workflow *submit a health-assessment request, forward it to KVKR, view its status*.
+
+*Failure:* the *Portal Database* - which owns requests, workflow state, delegations, and the job and outbox tables - is lost or corrupted on both the primary and the standby. Examples: a faulty migration or an attacker deletes rows, and the deletion replicates to the standby. Losing only one node is handled by failover (link:../docs/deployment_model.adoc#_failure_behaviour[deployment_model.adoc]) and is not covered here.
+
+Security rules kept in view: *INV-1* (a confirmed revocation must stay effective) and *INV-2* (at most one KVKR case per revision) in link:../docs/security_invariants.adoc[security_invariants.adoc].
+
+== What is needed to recover
+
+[cols="2,3,2",options="header"]
+|===
+|Item |Where it is |Preserve or rebuild
+
+|Requests, revisions, accepted submission content
+|Portal Database
+|*Preserve.* Content not yet forwarded exists nowhere else.
+
+|Delegations, including revocations
+|Portal Database; grant and revoke events also in the Audit Store
+|*Preserve*; revocations after the restore point are replayed from the Audit Store (INV-1).
+
+|Citizen ID ↔ TARA subject mapping
+|Portal Database
+|*Preserve.* Citizen IDs are random; losing them would break every link to existing requests.
+
+|Request ID ↔ KVKR case reference, status snapshots
+|Portal Database
+|Rebuild: look up each request at KVKR by Request ID; refetch statuses.
+
+|Job and outbox tables
+|Portal Database
+|Rebuild jobs from request statuses. Outbox entries already delivered are in the Audit Store; re-sent entries are rejected by event ID (INV-3).
+
+|Drafts, preferences, notification metadata
+|Portal Database
+|Preserve if in the backup; losing the last minutes is acceptable.
+
+|Configuration (deployment manifests, access-policy version, feature flags)
+|Git repository and CI/CD pipeline
+|Rebuild by redeploying from the repository.
+
+|Database credentials, TARA client secret, provider API keys
+|Secrets manager
+|Preserve; rotate database credentials after the restore.
+
+|Backup encryption key
+|Key management service, separate from database administrators
+|Preserve. Without it backups are unreadable.
+
+|X-tee keys
+|Portal X-tee Security Server
+|Not affected; the Security Server is outside the database.
+|===
+
+== RPO and RTO
+
+[cols="1,4"]
+|===
+|RPO
+|*1 minute* for a total loss. Zero for the loss of one node (synchronous standby).
+
+|RTO
+|*4 hours* from declaring the incident to reopening submissions, including the reconciliation and checks below.
+|===
+
+*How the backup method supports this:*
+
+* *Method:* continuous archiving of the write-ahead log plus a daily full backup, which allows restoring to any point in time - for example to just before a faulty migration.
+* *Frequency:* the log is archived at least every 60 seconds, which gives the 1-minute RPO; full backups daily at night.
+* *Retention:* 35 days of point-in-time recovery; monthly full backups kept for 12 months.
+* *Location:* backup storage in a separate account of the government cloud, in the other availability zone, with object lock so backups cannot be changed or deleted during retention - even by someone with database administrator rights.
+* *Access protection:* encrypted with a key from the key management service; restoring needs two people (database administrator and security officer); every backup access is logged.
+* *Speed:* a restore of the expected database size from the same cloud takes well under an hour, leaving most of the 4 hours for reconciliation and checks. To be measured in the restore test.
+
+*The citizen promise:* "Request received" means the request is not lost (QA-007). For a single-node failure this holds. For a total loss, up to 1 minute of accepted submissions can be lost - a documented exception. Those submissions are found by comparing the Audit Store's "submitted" events and the `backend-api` logs with the restored database, and the citizens are asked to submit again.
+
+[#_restore_order_and_checks]
+== Restore order and checks
+
+. *Stop writes and actions.* Close state-changing Portal API calls (maintenance page), stop `backend-worker` (no forwarding, retries, or notifications), keep the broken cluster for investigation.
+. *Choose the restore point*, just before the corruption, using the audit trail and logs.
+. *Restore* the full backup and logs into a new cluster in an isolated network segment; check checksums and that row counts are plausible against the last metrics.
+. *Rotate* the database credentials in the secrets manager.
+. *Reconcile permissions (INV-1).* Replay every delegation revocation and expiry from the Audit Store that is newer than the restore point. Until this is done, *all delegated access stays disabled* (fail closed). Do the same for staff role changes.
+. *Reconcile external actions (INV-2).* For every request in Received, Pending, or Take-back requested, the Integration Service asks KVKR whether a case for that Request ID and revision exists. If it does, set the request to Forwarded with the reference, by compare-and-set; never resend first. Check KRA's answers to release requests the same way.
+. *Reconcile the audit trail.* List submissions in the Audit Store with no matching request (lost within the RPO) and hand the list to the incident coordinator. Let the outbox relay resend; duplicates are rejected by event ID.
+. *Checks before reopening:*
+** a sample of forwarded requests shows the same status as KVKR;
+** a delegate whose revocation was replayed is denied;
+** one synthetic end-to-end submission with a test identity is forwarded within 5 minutes;
+** metrics, alerts, and audit delivery are flowing again.
+. *Reopen:* start `backend-worker`, reopen submissions, re-enable delegated access - after sign-off as described in link:incident_playbook.adoc[incident_playbook.adoc].
+
+*External actions that may already have completed:* forwards accepted by KVKR, take-back releases by KRA, notifications already sent. The first two are reconciled in step 6; a repeated notification is acceptable because it only asks the citizen to log in.
+
+== Restore test
+
+Run every quarter in the *test environment* with synthetic data (production data never leaves production).
+
+. Run a synthetic workload: submissions, forwards to the KVKR mock, a delegation grant, and status views.
+. At time T, revoke delegation D. At T + 2 min, have the KVKR mock accept two forwards whose replies are dropped.
+. At T + 5 min, delete the database cluster.
+. Restore to *T - 30 s* - deliberately before the revocation and the two forwards - and follow the restore order.
+
+*Expected results:*
+
+* *Elapsed time* from deletion to reopening is within 4 hours; the restore step alone is recorded.
+* *Data loss:* submissions after T - 30 s are missing from the database, and every one of them appears on the reconciliation list from the Audit Store.
+* *INV-1:* delegate D is denied after the restore, although the restored database still shows the delegation as active.
+* *INV-2:* the two forwards are found at the KVKR mock and set to Forwarded; the mock still holds exactly one case per request.
+* No duplicate audit events.

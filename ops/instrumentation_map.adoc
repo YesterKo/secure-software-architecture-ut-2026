@@ -1,0 +1,55 @@
+= Instrumentation Map
+
+Where each signal in link:observability_plan.adoc[observability_plan.adoc] comes from, for the workflow *submit a health-assessment request, forward it to KVKR, view its status*.
+Component names follow link:../docs/deployment_model.adoc[deployment_model.adoc].
+
+[cols="1,2,3,1,1,2",options="header"]
+|===
+|Signal |Producing component / interface |What it records |Unit |Frequency |Who uses it
+
+|M1 Oldest pending age
+|Backend Application, `backend-worker` (query on the job table in the Portal Database)
+|Age of the oldest request in Received or Pending.
+|seconds
+|every 60 s
+|On-call engineer (alert, dashboard); SLO-3 report for the service owner
+
+|M2 Forwarding outcomes
+|Integration Service, `integration` (per call to the X-tee Security Server)
+|Forwards completed, retried, and timed out with unknown outcome, per provider (KVKR, TIS).
+|count per minute
+|every 60 s
+|On-call engineer; service owner when discussing availability with KRA and TEHIK
+
+|M3 Status responses
+|Backend Application, `backend-api` (Portal API `GET /health-assessment-requests/+{requestId}+`)
+|Share of live versus snapshot responses; response time.
+|% of responses; ms (95th percentile)
+|every 60 s
+|On-call engineer; service owner (SLO-2, SLO-5)
+
+|M4 Access decisions
+|Backend Application, `backend-api` (shared authorization step)
+|Delegated-access denials and fail-closed `503` responses.
+|count per minute
+|every 60 s
+|Security team (probing, R-015); on-call engineer (fail-closed, INV-1)
+
+|Audit event: delegated status view
+|Backend Application, `backend-api` → outbox in the Portal Database → `backend-worker` relay → Audit Store
+|Event ID, time, source, actor and represented citizen (Citizen IDs), action, resource, policy version, decision, outcome, operation ID.
+|one event per decision
+|per request; stored within 5 s (SLO-4)
+|Auditors; security team; represented citizen (filtered transparency view)
+
+|Trace
+|Load balancer and `backend-api` (start); `backend-worker` (linked span); `integration` (span with X-tee message ID)
+|Trace ID as operation ID; spans for API call, job processing, X-tee call; Request ID and revision as attributes.
+|spans, ms
+|per request (sampled; all error and slow traces kept)
+|On-call engineer and developers investigating; helpdesk quotes the operation ID
+|===
+
+*Heartbeats:* `backend-worker` and the metrics collector each send a heartbeat every 60 s; the "telemetry missing" alert uses them.
+
+*Data rule for all signals:* Citizen IDs and Request IDs only; no personal identification codes, no request content, no health information (R-013).

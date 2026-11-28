@@ -158,6 +158,7 @@ There is *no message broker* (link:../adrs/ADR-0003-interface-boundaries-and-spe
 * *Observability:* logs, metrics, and traces go to a monitoring stack in the internal network. Logs contain Citizen IDs and Request IDs, never personal identification codes or request content (R-013). The measurements behind the SLO candidates come from here.
 * *CI/CD pipeline:* builds, signs, and deploys images; only the pipeline can deploy to test and production.
 
+[#_failure_behaviour]
 == Failure behaviour
 
 * *One availability zone lost:* pods run in the other zone; the database standby is promoted. Expected interruption: minutes.

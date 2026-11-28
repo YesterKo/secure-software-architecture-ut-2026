@@ -23,8 +23,8 @@ It integrates with KVKR (KRA), Estonian Defence Forces Systems, and the Health I
 
 == Current status
 
-* Week: 12
-* Main focus this week: systems architecture - deployment model and C4 deployment view, trust boundary mapping, and SLO candidates
+* Week: 13
+* Main focus this week: observability, backups, and recovery for the submit-forward-status workflow - observability plan, instrumentation map, backup and recovery plan, incident playbook
 * Number-one driver: QA-001 Security & Privacy of health and defence-related personal data
 * Biggest open question: do KVKR, TIS, and Estonian Defence Forces Systems provide machine-to-machine interfaces suitable for the required workflows?
 * Biggest technical risk: R-003 / R-002 - unsuitable or unavailable external-system interfaces (addressed first in iteration Phase 1)
@@ -51,6 +51,10 @@ It integrates with KVKR (KRA), Estonian Defence Forces Systems, and the Health I
 * Deployment model: link:docs/deployment_model.adoc[docs/deployment_model.adoc]
 * Trust boundaries: link:docs/trust_boundaries.adoc[docs/trust_boundaries.adoc]
 * SLO candidates: link:docs/slo_candidates.adoc[docs/slo_candidates.adoc]
+* Observability plan: link:ops/observability_plan.adoc[ops/observability_plan.adoc]
+* Instrumentation map: link:ops/instrumentation_map.adoc[ops/instrumentation_map.adoc]
+* Backup and recovery: link:ops/backup_recovery.adoc[ops/backup_recovery.adoc]
+* Incident playbook: link:ops/incident_playbook.adoc[ops/incident_playbook.adoc]
 * Team contract: link:docs/team_contract.adoc[docs/team_contract.adoc]
 * Risk register: link:risk/risk_register.adoc[risk/risk_register.adoc]
 * ADR index: link:adrs/README.adoc[adrs/README.adoc]

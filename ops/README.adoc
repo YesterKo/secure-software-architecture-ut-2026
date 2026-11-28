@@ -1,11 +1,10 @@
 = Deployment and Operations
 
-Use this directory for deployment, observability, recovery, and operations notes.
+Operations notes for the Citizen Services Portal. Deployment, trust boundaries, and SLO candidates are in link:../docs/[docs/]: link:../docs/deployment_model.adoc[deployment_model.adoc], link:../docs/trust_boundaries.adoc[trust_boundaries.adoc], link:../docs/slo_candidates.adoc[slo_candidates.adoc].
 
-Start with:
+Week 13, for the workflow *submit a health-assessment request, forward it to KVKR, view its status*:
 
-* deployment assumptions;
-* scaling and availability reasoning;
-* observability signals;
-* backup and recovery approach;
-* incident response assumptions.
+* Observability plan: link:observability_plan.adoc[observability_plan.adoc]
+* Instrumentation map: link:instrumentation_map.adoc[instrumentation_map.adoc]
+* Backup and recovery: link:backup_recovery.adoc[backup_recovery.adoc]
+* Incident playbook: link:incident_playbook.adoc[incident_playbook.adoc]
