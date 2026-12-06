@@ -1,0 +1,116 @@
+= Technical Debt Registry
+:toc:
+:toclevels: 2
+
+Technical debt in the Citizen Services Portal architecture: decisions that are reasonable today but could be proven wrong in retrospect.
+Each item describes a mostly hypothetical scenario in which the decision turns into debt, the affected artifacts, what is going on, and the consequences.
+Related documents: link:architecture.adoc[architecture.adoc], link:../adrs/README.adoc[ADR index], link:../risk/risk_register.adoc[risk register].
+
+== Summary
+
+[cols="1,3,2",options="header"]
+|===
+|ID |Item |Main artifact
+
+|TD-1
+|Portal API is built around one service type
+|link:../api/portal-api.yaml[api/portal-api.yaml], ADR-0003
+
+|TD-2
+|Settle window relies on an assumed KVKR processing time
+|link:security_invariants.adoc[security_invariants.adoc] (INV-2), ADR-0005
+
+|TD-3
+|One Backend Application carries every responsibility
+|C4 container view, ADR-0002, link:deployment_model.adoc[deployment_model.adoc]
+
+|TD-4
+|The Portal Database is also the job queue and the outbox
+|link:deployment_model.adoc#_message_broker[deployment_model.adoc, Message broker], ADR-0003, link:../ops/backup_recovery.adoc[backup_recovery.adoc]
+|===
+
+== TD-1: Portal API is built around one service type
+
+[cols="1,4"]
+|===
+|Scenario
+|A year after launch, the portal adds reserve-service requests (Estonian Defence Forces) and a second KRA service, such as postponing service. Each needs drafts, submission, take-back, status, delegation, and audit - the same flow as health-assessment requests.
+
+|Affected artifacts
+|link:../api/portal-api.yaml[api/portal-api.yaml] (all paths start with `/health-assessment-requests`); link:access_control_matrix.adoc[access control matrix] (delegation scope "view status for health-assessment requests"); link:../adrs/ADR-0005-take-back-and-resubmission.adoc[ADR-0005] and link:../adrs/ADR-0006-server-side-drafts.adoc[ADR-0006], which describe the flow for this one type; link:api_security_review.adoc[API security review] (checks per endpoint).
+
+|What is going on
+|We designed the API, the access rules, and the states for a single service type, because it was the one representative workflow we worked through. Nothing generic sits underneath: there is no common "request" resource with a type, and no per-type rules for which actions can be delegated or taken back. Every new service either copies the whole set of endpoints, rules, and tests, or forces a redesign to a generic request resource - which is a breaking change and needs `/api/v2` (ADR-0003).
+
+|Consequences
+a|* Each new service copies about seven endpoints and their authorization checks, so the chance of one copy missing an ownership check grows (R-015).
+* Delegation scopes, take-back rules, and audit events drift apart between services.
+* Moving to a generic resource later means running `/api/v1` and `/api/v2` side by side and migrating the Web Application (link:api_evolution_strategy.adoc[api_evolution_strategy.adoc]).
+* *Indicator:* the second service type is requested. *Repayment:* introduce a generic `requests` resource with a `type` field and per-type rules before the second type, not after the third.
+|===
+
+== TD-2: Settle window relies on an assumed KVKR processing time
+
+[cols="1,4"]
+|===
+|Scenario
+|During a call-up period KVKR is under heavy load and sometimes finishes processing a forward after 3-4 minutes. Our settle window is 120 seconds, calculated from an *assumed* maximum processing time of 60 seconds. A citizen takes back a request whose forward timed out; after 120 seconds a lookup at KVKR says "no case", the portal opens revision 2, and a minute later KVKR creates a case for the withdrawn revision 1.
+
+|Affected artifacts
+|link:security_invariants.adoc[security_invariants.adoc] (INV-2 and its failure test); link:../adrs/ADR-0005-take-back-and-resubmission.adoc[ADR-0005] (refinement note); link:architecture.adoc#_failure_timeline_late_acceptance_of_an_old_revision[architecture.adoc, Failure timeline]; R-016 in the risk register.
+
+|What is going on
+|The settle window is a portal-side workaround for a missing feature in the protocol with KVKR: there is no way to tell KVKR "revision 1 is withdrawn, reject it if it arrives". The workaround is only as correct as the number it is based on, and nobody at KRA has confirmed that number. It also depends on KVKR's behaviour never changing.
+
+|Consequences
+a|* If KVKR is ever slower than assumed, INV-2 is silently broken: KRA can work on content the citizen withdrew, or hold two versions of one request.
+* Making the window longer to be safe makes citizens wait longer before a take-back after every lost reply.
+* The failure is hard to notice: nothing in the portal fails; the evidence is a case in KVKR that the portal does not know about. Only the daily reconciliation (link:../ops/observability_plan.adoc[observability plan]) would find it.
+* *Indicator:* M2 shows forwards timing out with unknown outcome during peaks, or reconciliation finds unknown KVKR cases. *Repayment:* agree with KRA on a withdrawal operation keyed by Request ID and revision, then remove the settle window.
+|===
+
+== TD-3: One Backend Application carries every responsibility
+
+[cols="1,4"]
+|===
+|Scenario
+|The portal grows to several services and a team of three becomes three teams. The Backend Application now holds authorization, delegation, workflows for every service, drafts, document handling, notifications, the audit relay, and the Portal API. A change to draft autosave for one service needs a full release of the component that also makes every access decision; a performance problem in document scanning slows status requests for everyone.
+
+|Affected artifacts
+|C4 container view in link:../diagrams/workspace.dsl[workspace.dsl] and link:architecture.adoc#_4_containers[architecture.adoc, section 4]; link:../adrs/ADR-0002-data-ownership.adoc[ADR-0002] (single writer to all stores, database-per-service deferred); link:ownership_sketch.adoc[ownership_sketch.adoc]; link:deployment_model.adoc[deployment_model.adoc] (`backend-api` and `backend-worker`); R-011.
+
+|What is going on
+|Keeping one Backend Application was a deliberate choice for a small team and unvalidated boundaries (ADR-0002). The cost of that choice grows with every responsibility added since: drafts (ADR-0006), take-backs (ADR-0005), the outbox relay (INV-3). The internal modules are not separated by any enforced boundary, so they will become entangled unless someone keeps them apart.
+
+|Consequences
+a|* Every change, however small, is released with the security-critical authorization code, so each release carries more risk and needs more testing.
+* One compromised or misconfigured component reaches all three data stores (R-011).
+* Teams block each other on one codebase and one release schedule.
+* Splitting later means drawing service and data boundaries inside a running system with live data, which is much more expensive than drawing them early.
+* *Indicator:* release frequency drops, or changes to one service regularly break another. *Repayment:* first enforce module boundaries inside the Backend Application (separate packages and database schemas per module); split out authorization or document handling as separate containers when a second team starts.
+|===
+
+== TD-4: The Portal Database is also the job queue and the outbox
+
+[cols="1,4"]
+|===
+|Scenario
+|At five times normal load during a call-up, `backend-worker` polls the job and outbox tables every second from several pods. The polling queries compete with citizen traffic on the same database, and SLO-2 latency degrades. Later KRA offers to push status changes to the portal, and an analytics team wants submission events - both need a way to publish and consume events that the database tables do not provide.
+
+|Affected artifacts
+|link:deployment_model.adoc#_message_broker[deployment_model.adoc, Message broker]; link:../adrs/ADR-0003-interface-boundaries-and-specification.adoc[ADR-0003] (no broker; AsyncAPI only if one is added); link:security_invariants.adoc[security_invariants.adoc] (INV-3 outbox); link:../ops/backup_recovery.adoc[backup_recovery.adoc] (database loss).
+
+|What is going on
+|Using database tables for background jobs and the audit outbox keeps the state change, the job, and the audit entry in one transaction, which makes INV-2 and INV-3 simple to guarantee. The price is that the Portal Database becomes the centre of everything: citizen data, workflow state, delegations, background work, and audit delivery. There is no messaging infrastructure to grow into.
+
+|Consequences
+a|* Background work and citizen traffic compete for the same database at exactly the time the portal is busiest.
+* Losing the Portal Database stops not only the workflow but also audit delivery and every background job; this is why Week 13 needed an exception to "no accepted request is lost" (RPO 1 minute).
+* New event consumers - status pushes from KVKR, notifications to other channels, analytics - each need their own polling code or a broker introduced under pressure.
+* *Indicator:* database load from polling becomes visible in SLO-2 latency at peak, or a second event consumer is requested. *Repayment:* keep the outbox, but publish from it to a message broker, so the transaction guarantees stay and consumers no longer poll the database.
+|===
+
+== Also noticed, not registered
+
+* *One Web Application for citizens and staff:* the citizen-versus-staff trust boundary exists only in code (link:trust_boundaries.adoc[TB-8], known inconsistency in architecture.adoc, section 11). This becomes debt when staff features grow; already tracked as a known inconsistency and a candidate ADR.
+* *Status always fetched live from KVKR (ADR-0002):* if KVKR starts rate-limiting the portal, status views fall back to snapshots more often (SLO-5). Covered by R-009 and SLO-5 monitoring for now.

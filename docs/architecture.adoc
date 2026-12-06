@@ -584,7 +584,9 @@ _Not due at Checkpoint 1._ Current inputs: link:security_goals.adoc[security_goa
 
 == 10. Evolution plan
 
-_Not due at Checkpoint 1._ Expected changes include new external interface versions (QAS-003), onboarding additional agencies or services, and possibly splitting the Backend Application if capability boundaries are validated (ADR-0002 alternatives).
+Expected changes include new external interface versions (QAS-003), onboarding additional agencies or services, and possibly splitting the Backend Application if capability boundaries are validated (ADR-0002 alternatives). API versioning and deprecation: link:api_evolution_strategy.adoc[api_evolution_strategy.adoc].
+
+Decisions that could turn into debt as the system evolves are tracked in link:technical-debt-registry.adoc[technical-debt-registry.adoc]: a service-specific API (TD-1), the assumed KVKR processing time behind the settle window (TD-2), the single Backend Application (TD-3), and the Portal Database as job queue and outbox (TD-4).
 
 == 11. Open questions and known inconsistencies
 

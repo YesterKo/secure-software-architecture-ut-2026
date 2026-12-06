@@ -23,8 +23,8 @@ It integrates with KVKR (KRA), Estonian Defence Forces Systems, and the Health I
 
 == Current status
 
-* Week: 13
-* Main focus this week: observability, backups, and recovery for the submit-forward-status workflow - observability plan, instrumentation map, backup and recovery plan, incident playbook
+* Week: 14
+* Main focus this week: systems evolution - technical debt registry with four items (service-specific API, settle-window assumption, single Backend Application, database as job queue)
 * Number-one driver: QA-001 Security & Privacy of health and defence-related personal data
 * Biggest open question: do KVKR, TIS, and Estonian Defence Forces Systems provide machine-to-machine interfaces suitable for the required workflows?
 * Biggest technical risk: R-003 / R-002 - unsuitable or unavailable external-system interfaces (addressed first in iteration Phase 1)
@@ -55,6 +55,7 @@ It integrates with KVKR (KRA), Estonian Defence Forces Systems, and the Health I
 * Instrumentation map: link:ops/instrumentation_map.adoc[ops/instrumentation_map.adoc]
 * Backup and recovery: link:ops/backup_recovery.adoc[ops/backup_recovery.adoc]
 * Incident playbook: link:ops/incident_playbook.adoc[ops/incident_playbook.adoc]
+* Technical debt registry: link:docs/technical-debt-registry.adoc[docs/technical-debt-registry.adoc]
 * Team contract: link:docs/team_contract.adoc[docs/team_contract.adoc]
 * Risk register: link:risk/risk_register.adoc[risk/risk_register.adoc]
 * ADR index: link:adrs/README.adoc[adrs/README.adoc]

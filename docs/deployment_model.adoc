@@ -148,6 +148,7 @@ Source: link:../diagrams/workspace.dsl[diagrams/workspace.dsl], view `C4Deployme
 
 The API and the worker are the same C4 container (Backend Application) deployed twice with different roles, so a burst of API traffic cannot starve forwarding and auditing, and the other way round.
 
+[#_message_broker]
 === Message broker
 
 There is *no message broker* (link:../adrs/ADR-0003-interface-boundaries-and-specification.adoc[ADR-0003]). Background work - forwarding, retries, audit relay, notifications - is driven by job and outbox tables in the Portal Database, written in the same transaction as the state change. This keeps the at-most-once and exactly-one-audit-event rules (link:security_invariants.adoc[INV-2, INV-3]) inside one database. A broker would be reconsidered if the worker's polling load grows too large.
