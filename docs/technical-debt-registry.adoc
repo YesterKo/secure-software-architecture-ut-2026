@@ -1,0 +1,38 @@
+= Technical debt registry
+
+== TD-1: Insufficient code documentation
+
+> For example, if the architecture has been thoroughly documented, but no code, fixes, shortucts or workarounds have been documented.
+
+This affects maintenance of code.
+
+Any changes in the code that are not documented will mean that a developer will have to first understand the section and the interacting parts,
+before they can confidently update the application. Without documentation, this is a lot harder to do.
+
+This kind of technical debt will begin to be a problem later in the lifecycle of the application, making any changes or updates more costly.
+
+== TD-2: Deprecated software frameworks/licenses
+
+> During development, a new aspiring frontend framework "X" has been chosen for the frontend, but five years later the framework is not supported anymore.
+
+This debt is located in design, and will potentially affect security of the application.
+
+If this happens, the framework will have to be switched out or be maintained with patches. It should be remediated as soon as possible.
+
+This scenario includes using a less "mainstream" framework, but the same outcome could also come from
+more popular frameworks through software license changes and corporate pushes for business plans.
+Recovering from this will definitely take a long time, depending on how deeply is the framework integrated.
+
+== TD-3: Frontbend and Backend too tightly coupled
+
+> Estonian Defense Forces decide that, in addition to the website, they want a step-in kiosk with additional features and integrations (biometrics, health measurements, etc.).
+
+This debt is located in architecture.
+
+This scenario is actually explicitly out-of-scope for this project per link:drivers.adoc[drivers], but the scope and assumptions could change years later.
+
+Right now the expectation is that the API is just used between the web app and backend.
+Because we control both components, iterating and updating is easy to do and can accomodate workarounds for efficient frontend-backend communication.
+
+The consequence of scope change is that some assumptions don't stand anymore. Maybe some API calls are only allowed from the kiosk?
+Adding checking of machine permissions, in addition to the user permissions and delegation permissions might not be trivial after the codebase has been established.

@@ -53,6 +53,7 @@ It integrates with KVKR (KRA), Estonian Defence Forces Systems, and the Health I
 * API specifications: link:api/portal-api.yaml[api/portal-api.yaml]
 * Deployment and operations notes: link:ops/[ops/]
 * Diagrams: link:diagrams/[diagrams/]
+* Technical debt registry: link:docs/technical-debt-registry.adoc[docs/technical-debt-registry.adoc]
 
 == Course workflow
 
