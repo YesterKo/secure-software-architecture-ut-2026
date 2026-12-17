@@ -57,7 +57,7 @@ This refines the initial list in link:security_goals.adoc#_trust_boundaries[secu
 |*Citizen functions ↔ staff and administrator functions* (logical, inside the same containers)
 |Staff support actions, audit views, role changes.
 |Staff and administrators log in through TARA, like citizens. Re-authentication before destructive admin actions (R-021).
-|Roles for staff (planned ADR-0004). Granting admin rights needs a second administrator; role changes are audited. Known gap: not separated at container level (architecture.adoc, section 11).
+|Roles for staff (ADR-0004). Granting admin rights needs a second administrator; role changes are audited. Known gap: not separated at container level (architecture.adoc, section 11).
 
 |TB-9
 |*Operations ↔ production* (CI/CD pipeline and infrastructure administrators)

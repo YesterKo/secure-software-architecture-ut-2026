@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Citizen Services Portal - Final Presentation</title>
+<style>
+/* 16:9 slides scaled to the window; one theme for projectors. Print = one slide per page. */
+:root {
+  --ink: #1d1a24;
+  --muted: #5d5868;
+  --accent: #7a1fd1;
+  --accent-soft: #f2e9fc;
+  --line: #ddd6e8;
+  --warn: #a35a00;
+  --warn-soft: #fff4e0;
+  --ok: #1d7a46;
+  --ok-soft: #e6f5ec;
+  --code-bg: #f6f4f9;
+  --sans: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: Consolas, "Cascadia Mono", "SF Mono", Menlo, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #2a2533; color: var(--ink); font-family: var(--sans); }
+#stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+.slide {
+  position: absolute; width: 1280px; height: 720px; background: #fff;
+  padding: 46px 60px 40px; display: none; flex-direction: column; gap: 18px;
+  transform-origin: center center; overflow: hidden;
+}
+.slide.active { display: flex; }
+.slide h1 { font-size: 44px; margin: 0; line-height: 1.1; }
+.slide h2 { font-size: 32px; margin: 0; line-height: 1.15; color: var(--ink); }
+.kicker { font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.slide p, .slide li { font-size: 21px; line-height: 1.4; margin: 0; }
+.slide ul { margin: 0; padding-left: 26px; display: grid; gap: 8px; }
+.small, .small li, .small p { font-size: 17px !important; }
+.muted { color: var(--muted); }
+.row { display: flex; gap: 28px; flex: 1; min-height: 0; }
+.row > * { flex: 1; min-width: 0; }
+.col-2 { flex: 2; }
+.card { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.card h3 { margin: 0; font-size: 19px; color: var(--accent); }
+.card p, .card li { font-size: 17px; }
+.plus { background: var(--ok-soft); border-color: #bfe3cd; }
+.minus { background: var(--warn-soft); border-color: #f0d4a8; }
+.plus h3 { color: var(--ok); } .minus h3 { color: var(--warn); }
+.fig { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.fig img { max-width: 100%; max-height: 100%; object-fit: contain; }
+pre { margin: 0; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; font: 15px/1.45 var(--mono); white-space: pre-wrap; }
+code { font-family: var(--mono); font-size: .9em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+td.t { font-family: var(--mono); white-space: nowrap; }
+tr.key td { background: var(--warn-soft); }
+.tag { display: inline-block; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 2px 7px; }
+.foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; }
+.foot a { color: var(--accent); text-decoration: none; }
+.title-slide { justify-content: center; gap: 22px; background: linear-gradient(135deg, #fff 60%, var(--accent-soft)); }
+.title-slide h1 { font-size: 58px; }
+.states { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 17px; }
+.states span.s { border: 2px solid var(--accent); border-radius: 18px; padding: 4px 12px; font-weight: 600; }
+.states span.arrow { color: var(--muted); }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 38vh; overflow: auto; background: #111; color: #eee; font: 16px/1.5 var(--sans); padding: 14px 22px; display: none; }
+#notes.show { display: block; }
+#counter { position: fixed; right: 14px; bottom: 10px; color: #bbb; font: 13px var(--sans); }
+.notes { display: none; }
+@media print {
+  @page { size: 1280px 720px; margin: 0; }
+  html, body { background: #fff; height: auto; }
+  #stage { position: static; display: block; }
+  .slide { display: flex !important; position: relative; transform: none !important; page-break-after: always; break-after: page; }
+  #notes, #counter { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 -->
+<section class="slide title-slide">
+  <div class="kicker">Secure Software Architecture · University of Tartu · 18 December 2026</div>
+  <h1>Citizen Services Portal<br>for national-defence services</h1>
+  <p class="muted">Team YesterKo - Rasmus Meos, Jesper Korsen, Hans Martin Tomingas</p>
+  <p>One workflow, followed end to end: a citizen submits a health-assessment request, the portal forwards it to KRA, and the citizen or a delegate views its status.</p>
+  <div class="notes">Introduce the team and the one-sentence story. Say that every document in the repository uses this same workflow, so questions can be answered by navigating from the README.</div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">1 · Purpose and scope</div>
+  <h2>A trusted front door - not a new register</h2>
+  <div class="row">
+    <div class="card">
+      <h3>Purpose</h3>
+      <ul><li>One entry point for conscription and call-up, health assessment, and reserve service.</li>
+      <li>Citizens see obligations, respond to summonses, submit requests, follow status.</li>
+      <li>Delegates may view status on a citizen's behalf.</li></ul>
+    </div>
+    <div class="card">
+      <h3>Stakeholders</h3>
+      <ul><li>Citizens and their delegates</li><li>KRA and the Estonian Defence Forces</li><li>Helpdesk, administrators, auditors</li><li>RIA (TARA), TEHIK (TIS), operations and security team</li></ul>
+    </div>
+    <div class="card">
+      <h3>System boundary</h3>
+      <ul><li>Inside: portal applications and portal-owned data.</li>
+      <li>Outside: KVKR, TIS, Defence Forces Systems stay <b>authoritative</b> (ADR-0002).</li>
+      <li>Out of scope: changing legal rules, rebuilding agency systems.</li></ul>
+    </div>
+  </div>
+  <div class="foot"><span>docs/drivers.adoc · docs/architecture.adoc §1</span><span>1 / 2 min</span></div>
+  <div class="notes">Purpose and stakeholders. Emphasise the boundary: we integrate with KVKR, TIS and the Defence Forces systems but never become the source of truth for their data. That single assumption shapes most decisions that follow.</div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">1 · Context</div>
+  <h2>Context: organizations are trust boundaries</h2>
+  <div class="fig"><img src="../diagrams/c4-context.png" alt="C4 context diagram"></div>
+  <div class="foot"><span>diagrams/c4-context.png · source diagrams/workspace.dsl</span><span>TARA (OIDC) · KVKR, TIS, Defence Forces (X-tee) · Email/SMS providers</span></div>
+  <div class="notes">Walk left to right: citizens are untrusted; staff and auditors privileged; each external organization is its own trust boundary (red outlines). KRA and Defence Forces staff work in their own systems, not in the portal. X-tee is confirmed for TIS and assumed for KVKR and the Defence Forces.</div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">2 · Drivers</div>
+  <h2>Three drivers that shaped the architecture</h2>
+  <div class="row">
+    <div class="card"><span class="tag">Business goal</span>
+      <h3>Protect citizens' rights and public trust</h3>
+      <p>Identity, health, and defence data handled lawfully and minimally.</p>
+      <p class="muted">→ Portal stores only portal-owned data (ADR-0002).</p></div>
+    <div class="card"><span class="tag">QA scenario · QAS-001</span>
+      <h3>TIS unavailable during a health-related workflow</h3>
+      <p>Explicit pending or unavailable state within <b>5 s</b>; no accepted request lost or duplicated; other workflows keep working.</p>
+      <p class="muted">→ Accept first, forward afterwards; Integration Service isolates each external system.</p></div>
+    <div class="card"><span class="tag">Security goal · SG-003</span>
+      <h3>Disclose only to authorized users and systems</h3>
+      <p>Health, defence, case, and document data.</p>
+      <p class="muted">→ One shared authorization step on every call; same 404 for "not found" and "no access" (ADR-0004).</p></div>
+  </div>
+  <p class="small muted">Five architecture-critical QAs: QA-001 security & privacy, QA-002 availability, QA-003 auditability, QA-004 interoperability, QA-007 reliability.</p>
+  <div class="foot"><span>docs/quality_attributes.adoc · docs/qa_scenarios.adoc · docs/security_goals.adoc</span><span>2 / 3 min</span></div>
+  <div class="notes">For each driver say the arrow: what in the design exists because of it. QAS-001 is why submission is asynchronous and why the Integration Service exists. SG-003 is why there is exactly one enforcement point.</div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">2 · Containers</div>
+  <h2>Containers and security zones</h2>
+  <div class="fig"><img src="../diagrams/c4-container.png" alt="C4 container diagram"></div>
+  <div class="foot"><span>diagrams/c4-container.png · source diagrams/workspace.dsl</span><span>Zones: public-facing · internal application · restricted data</span></div>
+  <div class="notes">Two rules to point out: only the Backend touches the data stores, and only the Integration Service talks to KVKR, TIS and the Defence Forces systems. Notification providers are the one deliberate exception: called by the Backend through the egress proxy.</div>
+</section>
+
+<!-- 5b -->
+<section class="slide">
+  <div class="kicker">2 · Responsibilities, interfaces, data owners</div>
+  <h2>Who does what, and who owns the data</h2>
+  <div class="row">
+    <div class="col-2">
+      <table>
+        <tr><th>Container</th><th>Responsibility</th><th>Owns</th></tr>
+        <tr><td>Web Application</td><td>User interface for citizens, staff, auditors</td><td>Nothing</td></tr>
+        <tr><td>Backend Application</td><td>Sessions, shared authorization, workflow, drafts, documents, audit events, Portal API</td><td>-</td></tr>
+        <tr><td>Integration Service</td><td>One adapter per external system; no access to data stores</td><td>-</td></tr>
+        <tr><td>Portal Database</td><td>Portal-owned data</td><td>Requests until KRA accepts, delegations, snapshots, job + outbox</td></tr>
+        <tr><td>Document Store</td><td>Uploaded documents</td><td>Until delivered to KRA</td></tr>
+        <tr><td>Audit Store</td><td>Append-only audit events</td><td>Audit trail</td></tr>
+        <tr><td>KVKR · TIS (external)</td><td>Authoritative registers</td><td>Case after acceptance · health data (never stored)</td></tr>
+      </table>
+    </div>
+    <div class="card small"><h3>Interfaces</h3><ul><li><b>Portal API</b> - OpenAPI 3.1, session + CSRF, <code>/api/v1</code></li><li><b>Integration API</b> - internal, mTLS</li><li><b>TARA</b> - OIDC</li><li><b>KVKR, TIS, Defence Forces</b> - X-tee</li><li><b>Notifications</b> - provider API via egress proxy</li><li><b>Audit</b> - outbox → append-only store</li></ul></div>
+  </div>
+  <div class="foot"><span>docs/architecture.adoc §4-5 · docs/interface_inventory.adoc · ADR-0002</span><span>2 / 3 min</span></div>
+  <div class="notes">Data ownership is the thread for the next slide: the portal owns a request only until KRA accepts it. After that KVKR owns the case and the portal keeps only a reference and a time-stamped snapshot.</div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">3 · Decision 1 · ADR-0002</div>
+  <h2>External systems stay authoritative; the portal stores only its own data</h2>
+  <div class="row">
+    <div class="card"><h3>Problem</h3><p>Three independent authoritative systems plus portal data. Every copy of health or defence data is exposure (SG-003) and can go stale (R-004).</p></div>
+    <div class="card"><h3>Decision</h3><ul><li>Fetch external data on demand via the Integration Service.</li><li>Never persist TIS data.</li><li>Three portal stores by protection need.</li><li>Only exception: a time-stamped status snapshot.</li></ul></div>
+    <div class="card"><h3>Alternative rejected</h3><p>Synchronized local replica: faster and always available, but stale copies, more personal data, sync code per system (QA-008).</p></div>
+  </div>
+  <div class="row" style="flex:0 0 auto">
+    <div class="card plus"><h3>+</h3><p>Minimal sensitive data; one source of truth; audit separated from app data.</p></div>
+    <div class="card minus"><h3>−</h3><p>External data unavailable when its owner is down; latency and load on KVKR; Backend is single writer (R-011).</p></div>
+  </div>
+  <div class="foot"><span>adrs/ADR-0002-data-ownership.adoc</span><span>3 / 4 min</span></div>
+  <div class="notes">Why it fits: privacy and correctness over availability, consistent with the business goal. The availability cost is visible in QAS-001 and SLO-5 (snapshot share).</div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">3 · Decision 2 · ADR-0005 (refined in Week 10)</div>
+  <h2>Take back and resubmit: same request, new revision</h2>
+  <div class="row">
+    <div class="card"><h3>Problem</h3><p>Week 9 change request: take back, edit, resubmit. But after KRA accepts, KVKR owns the case - and a forward may still be in flight.</p></div>
+    <div class="card"><h3>Decision</h3><ul><li>Keep the Request ID; each take-back opens revision n+1.</li><li>Before acceptance the portal decides; after acceptance it asks KRA to release.</li><li>Idempotency key = Request ID + revision.</li><li><b>Refined:</b> trust a "no case" answer only after the settle window.</li></ul></div>
+    <div class="card"><h3>Alternative rejected</h3><p>Withdraw and create a new request: simpler states, but splits documents, audit, and the KVKR mapping over two IDs.</p></div>
+  </div>
+  <div class="row" style="flex:0 0 auto">
+    <div class="card plus"><h3>+</h3><p>Corrections without calling KRA; all links stay valid; duplicates from double clicks, lost replies, two tabs handled.</p></div>
+    <div class="card minus"><h3>−</h3><p>Needs a KVKR release operation (R-003); settle window rests on an assumed processing time (TD-2).</p></div>
+  </div>
+  <div class="foot"><span>adrs/ADR-0005-take-back-and-resubmission.adoc · docs/security_invariants.adoc</span><span>Refinement came from the Week 10 failure timeline</span></div>
+  <div class="notes">This is the decision we refined: the Week 9 version asked KVKR "is there a case?" before a take-back. The Week 10 timeline showed that answer can be wrong while a forward is still processing, so we added the settle window. Say this openly - it shows the design reacting to analysis.</div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">4 · Workflow · actor and identifiers</div>
+  <h2>Who acts, and which IDs travel where</h2>
+  <div class="row">
+    <div class="small">
+      <table>
+        <tr><th>Identifier</th><th>Created by</th><th>Appears in</th></tr>
+        <tr><td>TARA subject (personal code)</td><td>TARA</td><td>Login only; mapped once</td></tr>
+        <tr><td>Citizen ID</td><td>Backend</td><td>Sessions, audit, ownership - never in URLs</td></tr>
+        <tr><td>Request ID + revision</td><td>Backend</td><td>URL, API, forwards to KVKR</td></tr>
+        <tr><td>KVKR case reference</td><td>KVKR</td><td>Shown to the citizen; never a lookup key</td></tr>
+        <tr><td>Operation ID (trace ID)</td><td>Load balancer / backend-api</td><td>Logs, audit events, error responses</td></tr>
+      </table>
+    </div>
+    <div class="card"><h3>Actors</h3><ul><li><b>Citizen</b> - owner of the request</li><li><b>Delegate</b> - may only view status</li><li><b>backend-worker</b>, <b>Integration Service</b> - service identities (mTLS)</li><li><b>KRA</b> - via KVKR, owns the case after acceptance</li></ul></div>
+  </div>
+  <div class="foot"><span>docs/identity_model.adoc · docs/access_control_matrix.adoc</span><span>4 / 5 min</span></div>
+  <div class="notes">Key point: the personal identification code enters once at login and leaves only towards KVKR and TIS over X-tee. Everything inside uses random IDs (R-013).</div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">4 · Workflow · normal path</div>
+  <h2>Accept first, forward afterwards</h2>
+  <div class="fig"><img src="../diagrams/sequence-submit-forward-status.svg" alt="Sequence diagram"></div>
+  <div class="foot"><span>diagrams/sequence-submit-forward-status.svg · docs/architecture.adoc, Workflow and messaging</span><span>Citizen sees: Received → (Pending) → Forwarded</span></div>
+  <div class="notes">Steps 1-5 are synchronous and end with "Request received". Steps 6-10 run in backend-worker. Step 10 is a compare-and-set on request, revision and status. Status page: live from KVKR, or the last known status within 5 seconds.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">4 · Workflow · API, authorization, audit</div>
+  <h2>The contract, the check, the evidence</h2>
+  <div class="row">
+    <div style="display:flex;flex-direction:column;gap:10px">
+<pre>PUT /api/v1/health-assessment-requests/3f6c…4a21/submission
+Cookie: __Host-portal_session=…   X-CSRF-Token: …
+{ "revision": 1,
+  "healthDataRetrievalAcknowledged": true,
+  "contactPhone": null }
+
+202 Accepted   ETag: "1"
+{ "requestId": "3f6c…4a21", "status": "RECEIVED",
+  "revision": 1, "statusSource": "PORTAL",
+  "takeBackAllowed": true }</pre>
+      <p class="small muted">Repeat with same body → same 202. Different body → 409 SUBMISSION_CONFLICT.</p>
+    </div>
+    <div class="card small"><h3>Authorization - Backend, shared step</h3>
+      <ul><li>Session valid, assurance level, CSRF</li><li>Session Citizen ID = request owner<br>(or current delegation for view status - read on every call)</li><li>Revision current; status DRAFT/EDITING</li><li>Cannot decide reliably → <code>503</code> (fail closed)</li></ul>
+      <h3>Audit record</h3>
+      <p>event ID · time · source <code>backend-api</code> · actor and represented citizen (Citizen IDs) · action · resource · policy version · decision · outcome · operation ID</p></div>
+  </div>
+  <div class="foot"><span>api/portal-api.yaml · docs/api_security_review.adoc · ops/observability_plan.adoc</span><span>Audit via outbox: exactly one event per state change (INV-3)</span></div>
+  <div class="notes">Show the spec file briefly if asked. Emphasise that a delegate calling this endpoint gets 403 NOT_DELEGABLE, and someone else's Request ID gets the same 404 as a non-existent one.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">4 · Workflow · failure case</div>
+  <h2>KVKR accepts an old revision late - while the citizen takes it back</h2>
+  <table class="small">
+    <tr><th>Time</th><th>Event</th><th>Portal knows</th><th>Decision</th></tr>
+    <tr><td class="t">10:00:01</td><td>Forward rev 1 to KVKR</td><td>Received</td><td>-</td></tr>
+    <tr><td class="t">10:00:31</td><td>No reply in 30 s</td><td>Pending, outcome unknown</td><td>Do not resend</td></tr>
+    <tr class="key"><td class="t">10:00:40</td><td>Citizen presses Take back</td><td>Inside settle window</td><td><b>Refuse</b> 409 - "confirming with KRA"</td></tr>
+    <tr><td class="t">10:00:55</td><td>KVKR creates case for rev 1</td><td>Still Pending</td><td>-</td></tr>
+    <tr><td class="t">10:02:05</td><td>Window over; lookup by Request ID</td><td>Case exists</td><td>Compare-and-set → Forwarded; no second forward</td></tr>
+    <tr><td class="t">10:03:20</td><td>KRA "released" answer arrives twice</td><td>1st: Editing rev 2</td><td>2nd ignored - revision no longer matches</td></tr>
+  </table>
+  <div class="row" style="flex:0 0 auto">
+    <div class="card"><h3>Rule protected - INV-2</h3><p>KRA only ever works on the current revision; at most one case per request.</p></div>
+    <div class="card plus"><h3>Proposed test</h3><p>KVKR mock answers 50 s late and drops the reply; take back at 40 s → <b>409</b>; afterwards exactly <b>one</b> case holding revision 2.</p></div>
+  </div>
+  <div class="foot"><span>docs/architecture.adoc - failure timeline · docs/security_invariants.adoc</span><span>Without the window: KRA would work on withdrawn content (R-016)</span></div>
+  <div class="notes">This is the core of security and failure reasoning. Say what each side knows at each step. The settle window is 2 x KVKR's maximum processing time - assumed 60 s. If asked about revocation: INV-1, delegations are read on every call.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">5 · Deployment</div>
+  <h2>Production deployment</h2>
+  <div class="fig"><img src="../diagrams/c4-deployment.png" alt="C4 deployment diagram"></div>
+  <div class="foot"><span>diagrams/c4-deployment.png · docs/deployment_model.adoc</span><span>5 / 4 min · two availability zones · dev / test / prod separated</span></div>
+  <div class="notes">Follow the request path left to right: browser, DDoS protection and WAF, load balancer, Web Application pod, Backend Application pod, Integration Service pod, X-tee Security Server, KRA and TEHIK. Data stores sit in the restricted data zone. backend-api and backend-worker are the same container deployed twice.</div>
+</section>
+
+<!-- 12b -->
+<section class="slide">
+  <div class="kicker">5 · Trust boundaries crossed by the workflow</div>
+  <h2>Every crossing has its own authentication</h2>
+  <table>
+    <tr><th>Boundary</th><th>What crosses</th><th>Authentication</th><th>Authorization</th></tr>
+    <tr><td>TB-1 Internet → edge</td><td>Pages, API calls, request data</td><td>TLS; session cookie after TARA login; CSRF token</td><td>Rate limits, WAF only</td></tr>
+    <tr><td>TB-2 Web → Backend</td><td>Portal API calls</td><td>Session validated every call</td><td><b>Shared authorization step</b> - the one place access is decided</td></tr>
+    <tr><td>TB-3 Portal ↔ TARA</td><td>Authorization code, ID token</td><td>Client secret; token signature, issuer, nonce</td><td>TARA only authenticates</td></tr>
+    <tr><td>TB-4 Backend → Integration</td><td>Forward, lookup, status</td><td>mTLS service identities</td><td>Only <code>backend-application</code>; TIS only for submitted requests</td></tr>
+    <tr><td>TB-5 App → data zone</td><td>Portal data, documents, audit</td><td>Per-store credentials</td><td>Append-only on the Audit Store</td></tr>
+    <tr><td>TB-6 Portal → KRA / TEHIK</td><td>Forwards, status, health data</td><td>X-tee certificates; messages signed, time-stamped, logged</td><td>Provider grants per service</td></tr>
+  </table>
+  <div class="foot"><span>docs/trust_boundaries.adoc (TB-1 … TB-10)</span><span>No personal identification code crosses TB-1</span></div>
+  <div class="notes">Point out that every boundary authenticates, but whether a person may see or change a request is decided only at TB-2. That is where the security invariants are enforced.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">5 · Operations</div>
+  <h2>Detect: SLO, measurements, alert</h2>
+  <div class="row">
+    <div class="card"><span class="tag">SLO-3</span><h3>99% of accepted submissions Forwarded within 5 min</h3><p>Rolling 30 days. Each Request ID + revision counted once. Unknown outcome = failure. KVKR/TIS outages excluded but reported.</p></div>
+    <div class="card small"><h3>Measurements</h3><ul><li><b>M1</b> oldest pending age (s) - user-visible delay</li><li><b>M2</b> forwarding outcomes per provider</li><li><b>M3</b> live vs snapshot status responses</li><li><b>M4</b> delegated-access denials, fail-closed 503s - security</li></ul></div>
+    <div class="card small"><h3>Alert</h3><p>M1 &gt; 5 min for 5 consecutive minutes while KVKR and TIS are up → page portal on-call → check backend-worker, database, M2.</p><p><b>Telemetry missing</b> 5 min → health is <i>unknown</i>, not healthy.</p></div>
+  </div>
+  <div class="foot"><span>ops/observability_plan.adoc · ops/instrumentation_map.adoc</span><span>Trace ID = operation ID, stored with the job row across the async step</span></div>
+  <div class="notes">Mention tracing: W3C traceparent; the worker starts a linked span from the trace ID stored with the job; the Integration Service logs the trace ID next to the X-tee message ID.</div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">5 · Recovery</div>
+  <h2>Recover: Portal Database lost</h2>
+  <div class="row">
+    <div class="card small"><h3>Targets and method</h3><ul><li><b>RPO 1 min</b>, <b>RTO 4 h</b></li><li>Continuous log archiving + daily full backup (point in time)</li><li>Separate account, object lock, encrypted, two-person restore</li><li>Total loss may lose ≤1 min: found via Audit Store, citizens asked to resubmit</li></ul></div>
+    <div class="card small"><h3>Restore order</h3><ul><li>Stop writes and backend-worker</li><li>Restore to point before corruption</li><li><b>Replay revocations</b> from Audit Store; delegated access off until done (INV-1)</li><li><b>Ask KVKR</b> about every open request before any resend (INV-2)</li><li>Checks → reopen</li></ul></div>
+    <div class="card small"><h3>Response</h3><ul><li>Incident coordinator (on-call lead), database engineer, security officer, communications lead</li><li>Reopen only after: KVKR sample matches, revoked delegate denied, one synthetic submission forwarded</li><li>Authorized by coordinator + service owner</li></ul></div>
+  </div>
+  <div class="card plus small" style="flex:0 0 auto"><h3>Restore test (test environment)</h3><p>Restore to just before a revocation and two forwards: revoked delegate still denied · exactly one case per request at the KVKR mock · every lost submission listed · within 4 h.</p></div>
+  <div class="foot"><span>ops/backup_recovery.adoc · ops/incident_playbook.adoc</span><span>Restoring must not undo a revocation or repeat an external action</span></div>
+  <div class="notes">The two security points of recovery: a restore can resurrect a revoked delegation, and it can make the worker resend a forward KVKR already accepted. Both are handled before reopening.</div>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">6 · Evolution and remaining risk</div>
+  <h2>Old clients keep working; one assumption to retire</h2>
+  <div class="row">
+    <div class="card small"><h3>API change (Week 9) - additive within /api/v1</h3><ul><li>0.1.0 client omits <code>revision</code> → treated as revision 1, same behaviour</li><li>Stale tab after a take-back → <code>409 REVISION_OUTDATED</code>, no duplicate</li><li><code>Deprecation</code> + <code>Sunset</code> headers; status enum declared extensible</li><li>0.2.1: 503 fail-closed · 0.3.0: server-side drafts (ADR-0006)</li></ul></div>
+    <div class="card minus small"><h3>Remaining debt - TD-2</h3><p>Settle window = 2 × <b>assumed</b> KVKR processing time (60 s). If KVKR is slower at call-up peaks, INV-2 breaks silently.</p><h3 style="color:var(--ink)">Next improvement</h3><p>Phase 1 integration PoC with KRA: confirm X-tee, lookup by Request ID, and agree a <b>withdrawal operation</b> keyed by Request ID + revision - then remove the settle window.</p></div>
+  </div>
+  <p class="small muted">Also tracked: service-specific API (TD-1), single Backend Application (TD-3), database as job queue (TD-4).</p>
+  <div class="foot"><span>docs/api_evolution_strategy.adoc · docs/technical-debt-registry.adoc · risk/risk_register.adoc</span><span>6 / 2 min</span></div>
+  <div class="notes">End on the honest risk: our strongest guarantee rests on a number nobody at KRA has confirmed. That is why the next step is the integration PoC, which the iteration plan already puts first.</div>
+</section>
+
+<!-- 16 -->
+<section class="slide title-slide">
+  <div class="kicker">Questions</div>
+  <h2 style="font-size:44px">Thank you</h2>
+  <div class="small">
+    <table>
+      <tr><td>Start</td><td><code>README.adoc</code> - "Start here: follow one citizen action"</td></tr>
+      <tr><td>Architecture</td><td><code>docs/architecture.adoc</code> · <code>diagrams/</code> · <code>adrs/README.adoc</code></td></tr>
+      <tr><td>Security</td><td><code>docs/access_control_matrix.adoc</code> · <code>docs/trust_boundaries.adoc</code> · <code>docs/risk-analysis.adoc</code> · <code>risk/risk_register.adoc</code></td></tr>
+      <tr><td>Workflow and API</td><td><code>api/portal-api.yaml</code> · <code>docs/security_invariants.adoc</code></td></tr>
+      <tr><td>Operations</td><td><code>docs/deployment_model.adoc</code> · <code>ops/</code></td></tr>
+      <tr><td>Evolution</td><td><code>docs/api_evolution_strategy.adoc</code> · <code>docs/technical-debt-registry.adoc</code></td></tr>
+    </table>
+  </div>
+  <div class="notes">During questions, navigate in the repository from the README. Whoever wrote a part answers first.</div>
+</section>
+
+</div>
+<div id="notes"></div>
+<div id="counter"></div>
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var notes = document.getElementById('notes');
+  var counter = document.getElementById('counter');
+  var i = 0;
+  try { var h = parseInt(location.hash.replace('#', ''), 10); if (h > 0 && h <= slides.length) i = h - 1; } catch (e) {}
+  function fit() {
+    var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    slides.forEach(function (el) { el.style.transform = 'scale(' + s + ')'; });
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach(function (el, k) { el.classList.toggle('active', k === i); });
+    var nt = slides[i].querySelector('.notes');
+    notes.textContent = nt ? nt.textContent : '';
+    counter.textContent = (i + 1) + ' / ' + slides.length;
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+  }
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key === 'n' || e.key === 'N') notes.classList.toggle('show');
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('a')) show(e.clientX > window.innerWidth / 3 ? i + 1 : i - 1); });
+  window.addEventListener('resize', fit);
+  fit(); show(i);
+})();
+</script>
+</body>
+</html>

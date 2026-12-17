@@ -1,0 +1,65 @@
+= ADR-0004: Identity, authorization, and delegation model
+:toc:
+
+== Status
+
+Accepted (2026-12-17). Records the access-control decisions made in Week 7 (link:../docs/architecture.adoc#_identity_and_access[architecture.adoc, Identity and access]), refined in Week 10 (INV-1) and Week 11 (R-021). The number was reserved for this decision in Week 7.
+
+== Context
+
+The portal handles health and defence-related personal data (QA-001, SG-003). Several people may legitimately act on one request: the citizen, a delegate, helpdesk staff, auditors, administrators. Earlier artifacts set constraints:
+
+* *SG-001, SG-002, SG-010:* only authenticated identities; actions only as permitted by role, service rules, and valid delegation; least privilege for staff.
+* *R-001:* the authorization rules for citizens, staff, and delegated access may be more complex than expected.
+* *R-014, INV-1:* a revoked or expired delegation must stop working for the next request.
+* *R-013 and the link:../docs/identity_model.adoc[identity model]:* the personal identification code must not be used as an identifier inside the portal.
+* *R-015:* a citizen must not reach another citizen's request by changing a Request ID.
+* *R-021 (Week 11 risk analysis):* unclear who can grant administrator rights; no second check for destructive admin actions.
+* *Drivers assumption:* delegation rules are service-specific and may prohibit delegation for national-defence services.
+
+== Decision
+
+. *Authentication only through TARA* (OIDC, authorization code flow) for citizens, delegates, and staff, at the level of assurance required for national-defence services. The Backend Application maps the TARA subject to a random *Citizen ID* and keeps a server-side session; the browser holds only a session cookie.
+. *Attribute-based authorization for citizens and delegates.* A request is allowed if the session's Citizen ID *owns* the resource, or if a *current delegation* from the owner covers the action. Every citizen has the same role, so roles cannot separate one citizen's data from another's.
+. *Roles only for staff:* Helpdesk (request status and trace IDs for a citizen they are assisting, never request content or health information), Auditor (read-only audit view), Administrator (configuration and role management). Granting a role needs a second administrator; nobody can grant a role to themselves; destructive admin actions require a fresh TARA login; every role change is audited (R-021).
+. *One enforcement point:* a shared authorization step in the Backend Application runs on every Portal API call before any data is read. The Web Application only hides actions; the Integration Service makes no decisions about citizens.
+. *Delegation is portal-owned and narrow:* granted by the citizen in the portal, for one service and a list of actions, at most 12 months. For health-assessment requests only "view status" is delegable; content, health information, submission, take-back, and drafts are not. No re-delegation.
+. *Revocation takes effect on the next request:* delegations are read from the primary Portal Database on every call and never copied into sessions, tokens, or caches. If they cannot be read reliably, the call is *denied* with `503` (fail closed, INV-1).
+. *Same answer for "not found" and "no access"*, and every decision - allowed or denied - is audited with actor, represented citizen, action, resource, policy version, decision, and operation ID.
+. *Service identities:* Backend Application and Integration Service authenticate each other with mutual TLS; the portal authenticates to other organizations through its X-tee subsystem.
+
+== Alternatives considered
+
+* *Role-based access control for everyone* (roles such as "citizen", "delegate") - simple to administer, but a role cannot express "this citizen's own request" or "this grantor's request", so object-level checks would be added ad hoc in each endpoint, which is exactly how R-015 happens. Rejected for citizens; kept for staff.
+* *Delegation claims in the session or a token* (e.g. a JWT listing whom the user may represent) - fewer database reads per request, but a revocation would only take effect when the token expires (R-014). Rejected.
+* *External policy engine* (a separate authorization service with its own policy language) - clean separation and auditable policies, but another critical container to operate and a network call on every request for a team and scope this size. Deferred; the shared authorization step keeps the option open (TD-3).
+* *Delegations from an external register* (a state register of authorizations) - one source of truth across state services, but we could not confirm one exists for national-defence services, and the narrow, service-specific scope fits better in the portal. Deferred; legal representatives (guardians) remain an open point.
+* *Fail open when delegations cannot be read* - better availability for delegates, but breaks INV-1 exactly during failures. Rejected.
+
+== Consequences
+
+* Positive:
+** One place to review, test, and audit every access decision; the R-015 test can be run against every endpoint.
+** Revocation is effective immediately, without token lifetimes to reason about.
+** The personal identification code never becomes an internal identifier.
+** Staff access is limited by role and audited, with a second person for the most dangerous changes.
+* Negative or risks:
+** One database read per call for delegations; at peak this adds load to the Portal Database (TD-4) and latency (QA-005).
+** Delegates lose access during Portal Database problems (fail closed) - a deliberate availability trade-off.
+** The shared authorization step lives in the Backend Application, which already carries many responsibilities (R-011, TD-3).
+** The narrow delegation scope may be too strict if the legal rules allow more; widening it means new service rules and tests.
+** Citizens and staff still share the Web Application and Backend Application, so the staff boundary is logical only (TB-8).
+* Follow-up actions:
+** Confirm with KRA which national-defence actions may legally be delegated.
+** Decide how legal representatives (guardians) are recognised.
+** Evaluate a separate staff application if staff features grow (known inconsistency, architecture.adoc section 11).
+
+== References
+
+* link:../docs/architecture.adoc#_identity_and_access[Architecture - Identity and access]
+* link:../docs/access_control_matrix.adoc[Access control matrix]
+* link:../docs/identity_model.adoc[Identity model]
+* link:../docs/security_invariants.adoc[Security invariants] - INV-1
+* link:../docs/api_security_review.adoc[API security review]
+* link:../docs/trust_boundaries.adoc[Trust boundaries] - TB-2, TB-3, TB-8
+* link:../risk/risk_register.adoc[Risk register] - R-001, R-005, R-013, R-014, R-015, R-021

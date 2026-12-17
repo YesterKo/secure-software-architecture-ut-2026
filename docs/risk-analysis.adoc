@@ -198,4 +198,4 @@ Decided by the team after the workshop:
 * Add a save-draft endpoint to the Portal API (A-2).
 * Specify which identifier KVKR uses as the case key (A-1) and what is sent to TIS (A-5).
 * Citizen-signed authorization for TIS requests (Weakness analysis).
-* Admin roles and re-authentication for destructive admin actions (planned ADR-0004).
+* Admin roles and re-authentication for destructive admin actions - decided in link:../adrs/ADR-0004-identity-authorization-delegation.adoc[ADR-0004].

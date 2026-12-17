@@ -1,68 +1,95 @@
-= Secure Software Architecture Project Starter
+= Citizen Services Portal - Team YesterKo
 :toc:
 :toclevels: 2
 
-This repository is the official team workspace for the Secure Software Architecture course project.
+Architecture of a Citizen Services Portal for Estonian national-defence services, designed for the Secure Software Architecture course (University of Tartu, autumn 2026).
 
 == Team
 
-* Team name: TODO
+* Team name: YesterKo
 * Members:
 ** Rasmus Meos
 ** Jesper Korsen
 ** Hans Martin Tomingas
 
-== Project scenario
+== Project in one paragraph
 
-Default scenario: Citizen Services Portal.
+The Citizen Services Portal is a single trusted digital entry point for conscription and call-up, health assessment, and reserve service.
+Citizens sign in through TARA, submit and track requests, and may let a delegate view their status.
+The portal integrates with - but never replaces - the authoritative systems: KVKR (KRA), the Health Information System TIS (TEHIK), and the Estonian Defence Forces Systems, reached over X-tee.
+The scenario brief is in link:docs/scenario.adoc[docs/scenario.adoc]; our goals, stakeholders, and scope are in link:docs/drivers.adoc[docs/drivers.adoc].
 
-Start from link:docs/scenario.adoc[docs/scenario.adoc].
+== Final presentation
 
-Our variant of the scenario is a single digital entry point for Estonian national-defence services: conscription and call-up, health assessment, and reserve service.
-It integrates with KVKR (KRA), Estonian Defence Forces Systems, and the Health Information System (TIS), and authenticates users through TARA.
+* *Slides:* link:presentation/slides.html[presentation/slides.html] - open the file in a browser (download the repository or the file); arrow keys to navigate, `N` for speaker notes.
+* *Presentation guide:* link:presentation/presentation_guide.adoc[presentation/presentation_guide.adoc] - outline, timing, speakers, and the files to open for each part.
 
-== Current status
+== Start here: follow one citizen action
 
-* Week: 14
-* Main focus this week: systems evolution - technical debt registry with four items (service-specific API, settle-window assumption, single Backend Application, database as job queue)
-* Number-one driver: QA-001 Security & Privacy of health and defence-related personal data
-* Biggest open question: do KVKR, TIS, and Estonian Defence Forces Systems provide machine-to-machine interfaces suitable for the required workflows?
-* Biggest technical risk: R-003 / R-002 - unsuitable or unavailable external-system interfaces (addressed first in iteration Phase 1)
+All documents use the same workflow: *a citizen submits a health-assessment request, the portal forwards it to KRA, and the citizen or a delegate views its status*.
 
-== Important links
+. *Context and containers:* link:docs/architecture.adoc[docs/architecture.adoc], sections 3-5, with the C4 diagrams in link:diagrams/[diagrams/].
+. *Normal path:* sequence diagram and steps in link:docs/architecture.adoc#_workflow_and_messaging[Workflow and messaging].
+. *Who may do it:* link:docs/architecture.adoc#_identity_and_access[Identity and access], link:docs/access_control_matrix.adoc[access control matrix], link:adrs/ADR-0004-identity-authorization-delegation.adoc[ADR-0004].
+. *Who owns the data:* link:docs/architecture.adoc#_data_management[Data management] and link:adrs/ADR-0002-data-ownership.adoc[ADR-0002].
+. *API:* link:api/portal-api.yaml[api/portal-api.yaml] (OpenAPI 3.1, version 0.3.0).
+. *When messages arrive late or twice:* link:docs/architecture.adoc#_failure_timeline_late_acceptance_of_an_old_revision[failure timeline] and link:docs/security_invariants.adoc[security invariants].
+. *Where it runs and how we recover:* link:docs/deployment_model.adoc[deployment model], link:ops/observability_plan.adoc[observability plan], link:ops/backup_recovery.adoc[backup and recovery], link:ops/incident_playbook.adoc[incident playbook].
 
-* *Checkpoint 2 walkthrough:* link:docs/checkpoint2_walkthrough.adoc[docs/checkpoint2_walkthrough.adoc]
-* Architecture document: link:docs/architecture.adoc[docs/architecture.adoc]
-* Scenario brief: link:docs/scenario.adoc[docs/scenario.adoc]
-* Architectural drivers: link:docs/drivers.adoc[docs/drivers.adoc]
-* Quality attributes: link:docs/quality_attributes.adoc[docs/quality_attributes.adoc]
-* Quality attribute scenarios: link:docs/qa_scenarios.adoc[docs/qa_scenarios.adoc]
-* Security goals: link:docs/security_goals.adoc[docs/security_goals.adoc]
-* Iteration plan: link:docs/iteration_plan.adoc[docs/iteration_plan.adoc]
-* Ownership sketch: link:docs/ownership_sketch.adoc[docs/ownership_sketch.adoc]
-* Glossary: link:docs/glossary.adoc[docs/glossary.adoc]
-* Identity model: link:docs/identity_model.adoc[docs/identity_model.adoc]
-* Access control matrix: link:docs/access_control_matrix.adoc[docs/access_control_matrix.adoc]
-* Interface inventory: link:docs/interface_inventory.adoc[docs/interface_inventory.adoc]
-* API evolution strategy: link:docs/api_evolution_strategy.adoc[docs/api_evolution_strategy.adoc]
-* API security review: link:docs/api_security_review.adoc[docs/api_security_review.adoc]
-* Security invariants: link:docs/security_invariants.adoc[docs/security_invariants.adoc]
-* Risk analysis (Week 11 workshop): link:docs/risk-analysis.adoc[docs/risk-analysis.adoc]
-* Deployment model: link:docs/deployment_model.adoc[docs/deployment_model.adoc]
-* Trust boundaries: link:docs/trust_boundaries.adoc[docs/trust_boundaries.adoc]
-* SLO candidates: link:docs/slo_candidates.adoc[docs/slo_candidates.adoc]
-* Observability plan: link:ops/observability_plan.adoc[ops/observability_plan.adoc]
-* Instrumentation map: link:ops/instrumentation_map.adoc[ops/instrumentation_map.adoc]
-* Backup and recovery: link:ops/backup_recovery.adoc[ops/backup_recovery.adoc]
-* Incident playbook: link:ops/incident_playbook.adoc[ops/incident_playbook.adoc]
-* Technical debt registry: link:docs/technical-debt-registry.adoc[docs/technical-debt-registry.adoc]
-* Team contract: link:docs/team_contract.adoc[docs/team_contract.adoc]
-* Risk register: link:risk/risk_register.adoc[risk/risk_register.adoc]
-* ADR index: link:adrs/README.adoc[adrs/README.adoc]
-* API specifications: link:api/portal-api.yaml[api/portal-api.yaml]
-* Deployment and operations notes: link:ops/[ops/]
-* Diagrams: link:diagrams/[diagrams/]
-* Technical debt registry: link:docs/technical-debt-registry.adoc[docs/technical-debt-registry.adoc]
+== Where to find each assessment topic
+
+[cols="2,5",options="header"]
+|===
+|Topic |Evidence
+
+|Architecture and documentation
+|link:docs/architecture.adoc[architecture.adoc]; C4 link:diagrams/c4-context.png[context], link:diagrams/c4-container.png[container], and link:diagrams/c4-deployment.png[deployment] diagrams (source: link:diagrams/workspace.dsl[workspace.dsl]); link:diagrams/sequence-submit-forward-status.svg[sequence diagram]; link:docs/glossary.adoc[glossary]; link:docs/ownership_sketch.adoc[ownership sketch]
+
+|Drivers and decisions
+|link:docs/drivers.adoc[drivers], link:docs/quality_attributes.adoc[quality attributes], link:docs/qa_scenarios.adoc[QA scenarios], link:docs/security_goals.adoc[security goals]; link:adrs/README.adoc[ADR index] (ADR-0001 to ADR-0006)
+
+|Security and risk management
+|link:docs/architecture.adoc#_8_security_analysis[security analysis summary]; link:docs/access_control_matrix.adoc[access control matrix]; link:docs/identity_model.adoc[identity model]; link:docs/trust_boundaries.adoc[trust boundaries]; link:docs/risk-analysis.adoc[risk analysis (STRIDE)]; link:risk/risk_register.adoc[risk register]
+
+|Distributed workflows and interfaces
+|link:api/portal-api.yaml[OpenAPI specification]; link:docs/interface_inventory.adoc[interface inventory]; link:docs/api_security_review.adoc[API security review]; link:docs/security_invariants.adoc[security invariants]; link:docs/architecture.adoc#_failure_timeline_late_acceptance_of_an_old_revision[failure timeline]; link:adrs/ADR-0003-interface-boundaries-and-specification.adoc[ADR-0003]
+
+|Deployment and operations
+|link:docs/deployment_model.adoc[deployment model]; link:docs/slo_candidates.adoc[SLO candidates]; link:ops/observability_plan.adoc[observability plan]; link:ops/instrumentation_map.adoc[instrumentation map]; link:ops/backup_recovery.adoc[backup and recovery]; link:ops/incident_playbook.adoc[incident playbook]
+
+|Evolution and technical debt
+|link:docs/api_evolution_strategy.adoc[API evolution strategy] (Week 9 change: take back, edit, resubmit - link:adrs/ADR-0005-take-back-and-resubmission.adoc[ADR-0005]); link:docs/technical-debt-registry.adoc[technical debt registry]
+|===
+
+== Weekly work
+
+[cols="1,4",options="header"]
+|===
+|Week |Files
+
+|1. Project setup |This README, link:docs/team_contract.adoc[team contract], link:docs/drivers.adoc[drivers]
+|2. Risks and planning |link:risk/risk_register.adoc[risk register], link:docs/iteration_plan.adoc[iteration plan], link:docs/ownership_sketch.adoc[ownership sketch]
+|3. Quality and security goals |link:docs/quality_attributes.adoc[quality attributes], link:docs/qa_scenarios.adoc[QA scenarios], link:docs/security_goals.adoc[security goals]
+|4. Architecture and decisions |link:docs/architecture.adoc[architecture], link:docs/glossary.adoc[glossary], link:diagrams/README.adoc[diagrams], link:adrs/README.adoc[ADRs]
+|5. Data and workflows |link:docs/architecture.adoc#_data_management[Data management] and link:docs/architecture.adoc#_workflow_and_messaging[Workflow and messaging]
+|6. Checkpoint 1 and identity |link:docs/identity_model.adoc[identity model]
+|7. Access control |link:docs/architecture.adoc#_identity_and_access[Identity and access], link:docs/access_control_matrix.adoc[access control matrix], link:adrs/ADR-0004-identity-authorization-delegation.adoc[ADR-0004]
+|8. API design |link:docs/interface_inventory.adoc[interface inventory], link:api/portal-api.yaml[OpenAPI specification], link:adrs/ADR-0003-interface-boundaries-and-specification.adoc[ADR-0003]
+|9. API evolution and security |link:docs/api_evolution_strategy.adoc[API evolution strategy], link:docs/api_security_review.adoc[API security review], link:adrs/ADR-0005-take-back-and-resubmission.adoc[ADR-0005]
+|10. Distributed workflows |link:docs/security_invariants.adoc[security invariants], link:docs/architecture.adoc#_failure_timeline_late_acceptance_of_an_old_revision[failure timeline]
+|11. Checkpoint 2 and risk analysis |link:docs/checkpoint2_walkthrough.adoc[Checkpoint 2 walkthrough], link:docs/risk-analysis.adoc[risk analysis], link:adrs/ADR-0006-server-side-drafts.adoc[ADR-0006]
+|12. Deployment |link:docs/deployment_model.adoc[deployment model], link:docs/trust_boundaries.adoc[trust boundaries], link:docs/slo_candidates.adoc[SLO candidates]
+|13. Operations |link:ops/observability_plan.adoc[observability plan], link:ops/instrumentation_map.adoc[instrumentation map], link:ops/backup_recovery.adoc[backup and recovery], link:ops/incident_playbook.adoc[incident playbook]
+|14. Technical debt |link:docs/technical-debt-registry.adoc[technical debt registry]
+|15. Final preparation |link:presentation/slides.html[slides], link:presentation/presentation_guide.adoc[presentation guide]
+|===
+
+== Status
+
+* Final submission, 17 December 2026.
+* Number-one driver: QA-001 Security & Privacy of health and defence-related personal data.
+* Biggest open question: do KVKR, TIS, and the Estonian Defence Forces Systems provide machine-to-machine interfaces suitable for the required workflows (R-002, R-003)?
+* Most important remaining technical debt: the settle window relies on an assumed KVKR processing time (TD-2).
 
 == Course workflow
 

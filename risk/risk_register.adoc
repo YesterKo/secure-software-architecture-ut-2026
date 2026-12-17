@@ -128,7 +128,7 @@
 |If someone gets an administrator account, or anyone can change the admin attribute in the database, then they can give themselves or others administrator rights and carry out destructive actions without a second check (found in the Week 11 risk analysis, Elevation of privilege).
 |Low
 |High
-|Admin levels defined in planned ADR-0004; an administrator cannot grant rights to themselves, and granting admin rights needs a second administrator; every role change is audited; re-authentication through TARA before destructive admin actions; a change of the admin attribute outside the application raises an alert; regular, tested backups. Test: as an administrator, grant admin rights to yourself and to another account without approval (expect both to be refused and audited); change the attribute directly in the test database (expect an alert); perform a destructive action with an old session (expect re-authentication to be required).
+|Staff roles defined in ADR-0004; an administrator cannot grant rights to themselves, and granting admin rights needs a second administrator; every role change is audited; re-authentication through TARA before destructive admin actions; a change of the admin attribute outside the application raises an alert; regular, tested backups. Test: as an administrator, grant admin rights to yourself and to another account without approval (expect both to be refused and audited); change the attribute directly in the test database (expect an alert); perform a destructive action with an old session (expect re-authentication to be required).
 |===
 
 == Notes

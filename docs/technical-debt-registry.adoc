@@ -30,6 +30,18 @@ Related documents: link:architecture.adoc[architecture.adoc], link:../adrs/READM
 |TD-4
 |The Portal Database is also the job queue and the outbox
 |link:deployment_model.adoc#_message_broker[deployment_model.adoc, Message broker], ADR-0003, link:../ops/backup_recovery.adoc[backup_recovery.adoc]
+
+|TD-5
+|Insufficient code documentation
+|Implementation (future codebase)
+
+|TD-6
+|Deprecated software frameworks or licenses
+|Web Application and Backend Application technology choices
+
+|TD-7
+|Frontend and backend are tightly coupled
+|Portal API (link:../api/portal-api.yaml[api/portal-api.yaml]), ADR-0003
 |===
 
 == TD-1: Portal API is built around one service type
@@ -136,7 +148,7 @@ This scenario includes using a less "mainstream" framework, but the same outcome
 more popular frameworks through software license changes and corporate pushes for business plans.
 Recovering from this will definitely take a long time, depending on how deeply is the framework integrated.
 
-== TD-7: Frontbend and Backend are tightly coupled
+== TD-7: Frontend and backend are tightly coupled
 
 > Estonian Defense Forces decide that, in addition to the website, they want a step-in kiosk with additional features and integrations (biometrics, health measurements, etc.).
 

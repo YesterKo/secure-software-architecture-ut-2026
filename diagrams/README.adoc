@@ -26,6 +26,13 @@ image::c4-deployment.png[C4 deployment diagram]
 * File: link:c4-deployment.png[c4-deployment.png] (view `C4Deployment`)
 * Caption: Where each container runs in production, the networks that separate them, and how traffic reaches the portal and the external organizations through the edge, the egress proxy, and the X-tee Security Servers. Described in link:../docs/deployment_model.adoc[deployment_model.adoc].
 
+== Sequence diagram: submit, forward, view status
+
+image::sequence-submit-forward-status.svg[Sequence diagram]
+
+* File: link:sequence-submit-forward-status.svg[sequence-submit-forward-status.svg] (hand-written SVG, edit as text)
+* Caption: The normal path of the representative workflow across the containers: where authorization is checked, which state is written, and what is asynchronous. Failure cases are in the failure timeline in link:../docs/architecture.adoc[architecture.adoc]. Dynamic behaviour is kept outside the Structurizr model; element names match it (ADR-0001).
+
 == Export procedure
 
 . Start Structurizr in local mode (the successor of Structurizr Lite) from the repository root:

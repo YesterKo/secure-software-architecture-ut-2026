@@ -27,6 +27,11 @@ Each ADR should state context, decision, alternatives, consequences, and follow-
 |Accepted
 |QA-004, QA-007, QA-008; SG-002, SG-003; R-007, R-013, R-015
 
+|link:ADR-0004-identity-authorization-delegation.adoc[ADR-0004]
+|Identity, authorization, and delegation model: TARA login mapped to Citizen ID, attribute-based checks for citizens and delegates, roles only for staff, one shared enforcement point, delegations read on every call and failing closed.
+|Accepted
+|QA-001; SG-001, SG-002, SG-010; R-001, R-014, R-015, R-021
+
 |link:ADR-0005-take-back-and-resubmission.adoc[ADR-0005]
 |Taking back and resubmitting a submitted request: same Request ID with revisions, KRA must release accepted cases, idempotency per revision, additive API change with extensible enums.
 |Accepted
@@ -37,9 +42,3 @@ Each ADR should state context, decision, alternatives, consequences, and follow-
 |Accepted
 |QA-006; SG-003; R-015, R-020
 |===
-
-ADR-0004 is reserved for the planned identity decision below.
-
-== Planned
-
-* ADR-0004: Identity, authorization, and delegation model (R-001, R-005, SG-001, SG-002)

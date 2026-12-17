@@ -1,0 +1,113 @@
+= Final Presentation Guide
+:toc:
+:toclevels: 2
+
+Running order for the final presentation on 18 December 2026: 20 minutes of presentation, then 10 minutes of questions.
+Slides: link:slides.html[slides.html] (open in a browser; arrow keys to move, `N` shows the speaker notes).
+
+== Before we start
+
+* Open `presentation/slides.html` in a browser, full screen (F11).
+* Open the repository README on GitHub in a second tab for the questions.
+* Keep this guide open on a second device.
+
+== Running order
+
+Speakers are a suggestion; swap so that each of us presents the parts we wrote.
+
+[cols="1,1,2,4,3",options="header"]
+|===
+|Time |Slides |Speaker |Say |Evidence to open if asked
+
+|0:00-2:00
+|1-3
+|Rasmus
+|One trusted front door for national-defence services. Stakeholders. *Boundary: we never become the source of truth for KVKR, TIS, or Defence Forces data.* Context diagram: each organization is a trust boundary; X-tee confirmed for TIS, assumed for KVKR.
+|link:../docs/drivers.adoc[drivers.adoc], link:../diagrams/c4-context.png[context diagram]
+
+|2:00-5:00
+|4-6
+|Rasmus
+|Business goal (protect rights and trust) → minimal data. QAS-001 (TIS unavailable, pending within 5 s, nothing lost) → accept first, forward afterwards; Integration Service isolates externals. SG-003 → one shared authorization step. Containers: only the Backend touches the stores, only the Integration Service talks to externals. Data owners: portal owns a request until KRA accepts it.
+|link:../docs/qa_scenarios.adoc[qa_scenarios.adoc], link:../docs/architecture.adoc[architecture.adoc] §4-5, link:../docs/interface_inventory.adoc[interface inventory]
+
+|5:00-9:00
+|7-8
+|Hans
+|*ADR-0002:* problem, decision, rejected replica, + minimal data, − unavailable when owner is down. *ADR-0005:* take back with revisions; rejected "new request"; refined in Week 10 with the settle window after the failure timeline showed "no case" can be wrong.
+|link:../adrs/ADR-0002-data-ownership.adoc[ADR-0002], link:../adrs/ADR-0005-take-back-and-resubmission.adoc[ADR-0005]
+
+|9:00-14:00
+|9-12
+|Jesper
+|Identifiers (personal code enters once, Citizen ID inside, Request ID + revision in the URL). Sequence diagram: steps 1-5 synchronous, 6-10 in the worker, compare-and-set. API example: PUT submission → 202; repeat → same 202. Authorization facts, audit record fields. Failure timeline: refuse at 10:00:40, lookup after the window, duplicate release ignored. Test: one case holding revision 2.
+|link:../api/portal-api.yaml[portal-api.yaml], link:../docs/access_control_matrix.adoc[access matrix], link:../docs/security_invariants.adoc[security invariants], link:../docs/architecture.adoc#_failure_timeline_late_acceptance_of_an_old_revision[failure timeline]
+
+|14:00-16:00
+|13-14
+|Rasmus
+|Deployment path left to right; two zones; API and worker deployed separately. Boundaries the workflow crosses; access is decided only at TB-2.
+|link:../docs/deployment_model.adoc[deployment model], link:../docs/trust_boundaries.adoc[trust boundaries]
+
+|16:00-18:00
+|15-16
+|Jesper
+|SLO-3 (99% forwarded within 5 min); M1-M4; alert and "telemetry missing = unknown". Database loss: RPO 1 min, RTO 4 h; replay revocations and ask KVKR before reopening; restore test; who authorizes reopening.
+|link:../ops/observability_plan.adoc[observability plan], link:../ops/backup_recovery.adoc[backup and recovery], link:../ops/incident_playbook.adoc[incident playbook]
+
+|18:00-20:00
+|17-18
+|Hans
+|Old clients: missing revision = 1, stale tab → 409, Deprecation/Sunset. Remaining debt TD-2; next step: integration PoC with KRA and a withdrawal operation. Thank you, open the README.
+|link:../docs/api_evolution_strategy.adoc[API evolution strategy], link:../docs/technical-debt-registry.adoc[technical debt registry]
+|===
+
+== Prepared answers
+
+The person who presented the topic answers first; others add.
+
+[cols="2,5",options="header"]
+|===
+|Question |Answer, and where to show it
+
+|Why not keep a local copy of KVKR data for availability?
+|Stale copies of sensitive data and more retention duties (R-004, QA-010); one source of truth matters for summonses and decisions. We accept that external views are unavailable when the owner is down and show a time-stamped snapshot instead. ADR-0002, alternatives.
+
+|How does a revocation reach the enforcement point?
+|The grantor revokes in the portal; the Backend marks the delegation revoked in the Portal Database at once. Delegations are never copied into sessions or tokens; the shared authorization step reads them on every call, so the delegate's next request is denied. If the database cannot be read, the call fails closed with 503. INV-1, ADR-0004.
+
+|How does a restored workflow avoid repeating an external action?
+|The worker stays stopped after a restore. For every request in Received, Pending, or Take-back requested, the Integration Service asks KVKR for a case with that Request ID and revision; if it exists the request is set to Forwarded by compare-and-set, never resent. backup_recovery.adoc, step 6.
+
+|What if a message arrives twice?
+|Every message carries Request ID and revision; results are applied by compare-and-set on (Request ID, revision, expected status). A duplicate finds the state already changed and does nothing; the outbox event ID prevents a second audit event. Failure timeline, INV-2, INV-3.
+
+|Why the settle window, and what if the 60 s assumption is wrong?
+|A "no case" answer from KVKR can be wrong while a forward is still being processed. The window (2 × KVKR max processing time) waits that out. If KVKR is slower, INV-2 breaks silently - that is TD-2; the real fix is a withdrawal operation at KVKR.
+
+|Why attribute-based access and not roles?
+|Every citizen has the same role; a role cannot tell my request from yours. Ownership and delegation decide; roles only for staff. ADR-0004.
+
+|Why one Backend Application, not microservices?
+|Small team, unvalidated boundaries, cost (QA-012). The price is concentrated privilege (R-011) and coupling (TD-3); the shared authorization step and modules keep a later split possible.
+
+|Why no message broker?
+|Jobs and outbox in the same transaction as the state change make "nothing lost" and "exactly one audit event" simple. The cost is load on the Portal Database at peak (TD-4); a broker can be added behind the outbox later.
+
+|How does a 0.1.0 client keep working?
+|All changes are additive within /api/v1. A missing revision means revision 1; a stale tab gets 409 REVISION_OUTDATED instead of a duplicate. api_evolution_strategy.adoc.
+
+|What does the citizen see while the outcome is uncertain?
+|"Received - we are confirming with KRA whether your request has arrived." Status responses always come within 5 s, live or with the last known status and its time.
+
+|How do you protect health data from a compromised portal?
+|TIS data is never stored or logged; only the Integration Service has X-tee access and only for submitted requests; requests to TIS are reconciled against submissions (R-019). Citizen-signed TIS requests are a considered future control.
+
+|Who can read audit records?
+|Auditors (read-only view), the security team in incidents, and the represented citizen through a filtered transparency view. Not helpdesk, not database administrators. observability_plan.adoc.
+|===
+
+== Timing rules
+
+* At 9:00 we must be on slide 9; at 14:00 on slide 13.
+* If behind: shorten slide 6 (responsibilities table) and slide 14 (trust boundaries table) to one sentence each.
