@@ -320,12 +320,12 @@ Cookie: __Host-portal_session=…   X-CSRF-Token: …
   <div class="kicker">5 · Operations</div>
   <h2>Detect: SLO, measurements, alert</h2>
   <div class="row">
-    <div class="card"><span class="tag">SLO-3</span><h3>99% of accepted submissions Forwarded within 5 min</h3><p>Rolling 30 days. Each Request ID + revision counted once. Unknown outcome = failure. KVKR/TIS outages excluded but reported.</p></div>
+    <div class="card"><span class="tag">SLO-3</span><h3>99% of accepted submissions Forwarded within 5 min</h3><p>Rolling 30 days. Each Request ID + revision counted once. Unknown outcome = failure. KVKR/TIS outages excluded but reported.</p><p><b>Taken back before forwarding</b> = withdrawn: left out, reported separately - unless it was already overdue, then it is a failure.</p></div>
     <div class="card small"><h3>Measurements</h3><ul><li><b>M1</b> oldest pending age (s) - user-visible delay</li><li><b>M2</b> forwarding outcomes per provider</li><li><b>M3</b> live vs snapshot status responses</li><li><b>M4</b> delegated-access denials, fail-closed 503s - security</li></ul></div>
     <div class="card small"><h3>Alert</h3><p>M1 &gt; 5 min for 5 consecutive minutes while KVKR and TIS are up → page portal on-call → check backend-worker, database, M2.</p><p><b>Telemetry missing</b> 5 min → health is <i>unknown</i>, not healthy.</p></div>
   </div>
   <div class="foot"><span>ops/observability_plan.adoc · ops/instrumentation_map.adoc</span><span>Trace ID = operation ID, stored with the job row across the async step</span></div>
-  <div class="notes">Mention tracing: W3C traceparent; the worker starts a linked span from the trace ID stored with the job; the Integration Service logs the trace ID next to the X-tee message ID.</div>
+  <div class="notes">Take-back rule: the citizen withdrew that revision, so it is neither a success nor a failure of forwarding. But a request already stuck for more than 5 minutes still counts as a failure, otherwise a citizen giving up on a stuck request would hide the stall. The resubmission is a new revision and is measured on its own. Mention tracing: W3C traceparent; the worker starts a linked span from the trace ID stored with the job; the Integration Service logs the trace ID next to the X-tee message ID.</div>
 </section>
 
 <!-- 14 -->
@@ -337,22 +337,39 @@ Cookie: __Host-portal_session=…   X-CSRF-Token: …
     <div class="card small"><h3>Restore order</h3><ul><li>Stop writes and backend-worker</li><li>Restore to point before corruption</li><li><b>Replay revocations</b> from Audit Store; delegated access off until done (INV-1)</li><li><b>Ask KVKR</b> about every open request before any resend (INV-2)</li><li>Checks → reopen</li></ul></div>
     <div class="card small"><h3>Response</h3><ul><li>Incident coordinator (on-call lead), database engineer, security officer, communications lead</li><li>Reopen only after: KVKR sample matches, revoked delegate denied, one synthetic submission forwarded</li><li>Authorized by coordinator + service owner</li></ul></div>
   </div>
-  <div class="card plus small" style="flex:0 0 auto"><h3>Restore test (test environment)</h3><p>Restore to just before a revocation and two forwards: revoked delegate still denied · exactly one case per request at the KVKR mock · every lost submission listed · within 4 h.</p></div>
+  <div class="row" style="flex:0 0 auto">
+    <div class="card plus small"><h3>Restore test (test environment)</h3><p>Restore to just before a revocation and two forwards: revoked delegate still denied · one case per request at the KVKR mock · every lost submission listed · within 4 h.</p></div>
+    <div class="card minus small"><h3>Limit: a revocation lost with the database</h3><p>Committed in the last minute, its outbox entry dies with the database - nothing to replay. So: confirm a revocation only after it is written <b>directly</b> to the Audit Store; if that cannot be verified, keep <b>all</b> delegations suspended until grantors re-confirm.</p></div>
+  </div>
   <div class="foot"><span>ops/backup_recovery.adoc · ops/incident_playbook.adoc</span><span>Restoring must not undo a revocation or repeat an external action</span></div>
-  <div class="notes">The two security points of recovery: a restore can resurrect a revoked delegation, and it can make the worker resend a forward KVKR already accepted. Both are handled before reopening.</div>
+  <div class="notes">The two security points of recovery: a restore can resurrect a revoked delegation, and it can make the worker resend a forward KVKR already accepted. Both are handled before reopening. The limit (reviewer's question): the outbox lives in the Portal Database, so a revocation in the last minute before a total loss can vanish together with its audit entry. Revocations are rare, so writing them synchronously to the separate Audit Store before telling the grantor 'done' costs little. If even that cannot be verified, we suspend every delegation: a delegate can only view status, so pausing is an inconvenience, while a resurrected delegation is a data leak (INV-1).</div>
 </section>
 
 <!-- 15 -->
 <section class="slide">
-  <div class="kicker">6 · Evolution and remaining risk</div>
-  <h2>Old clients keep working; one assumption to retire</h2>
+  <div class="kicker">6 · Evolution</div>
+  <h2>Old clients keep working</h2>
   <div class="row">
-    <div class="card small"><h3>API change (Week 9) - additive within /api/v1</h3><ul><li>0.1.0 client omits <code>revision</code> → treated as revision 1, same behaviour</li><li>Stale tab after a take-back → <code>409 REVISION_OUTDATED</code>, no duplicate</li><li><code>Deprecation</code> + <code>Sunset</code> headers; status enum declared extensible</li><li>0.2.1: 503 fail-closed · 0.3.0: server-side drafts (ADR-0006)</li></ul></div>
-    <div class="card minus small"><h3>Remaining debt - TD-2</h3><p>Settle window = 2 × <b>assumed</b> KVKR processing time (60 s). If KVKR is slower at call-up peaks, INV-2 breaks silently.</p><h3 style="color:var(--ink)">Next improvement</h3><p>Phase 1 integration PoC with KRA: confirm X-tee, lookup by Request ID, and agree a <b>withdrawal operation</b> keyed by Request ID + revision - then remove the settle window.</p></div>
+    <div class="card small"><h3>API change (Week 9) - additive within /api/v1</h3><ul><li>0.1.0 client omits <code>revision</code> → treated as revision 1, same behaviour</li><li>Stale tab after a take-back → <code>409 REVISION_OUTDATED</code>, no duplicate</li><li>Status enum declared extensible; new codes allowed</li><li>0.2.1: 503 fail-closed · 0.3.0: server-side drafts (ADR-0006)</li></ul></div>
+    <div class="card small"><h3>Transition</h3><ul><li>Calls without <code>revision</code> get <code>Deprecation</code> + <code>Sunset</code> headers and are counted</li><li>Minimum Web Application version raised once old tabs are gone</li><li><code>/api/v2</code> (revision required) only when another breaking change needs it</li><li>v1 retired 3 months after v2</li></ul></div>
   </div>
-  <p class="small muted">Also tracked: service-specific API (TD-1), single Backend Application (TD-3), database as job queue (TD-4).</p>
-  <div class="foot"><span>docs/api_evolution_strategy.adoc · docs/technical-debt-registry.adoc · risk/risk_register.adoc</span><span>6 / 2 min</span></div>
-  <div class="notes">End on the honest risk: our strongest guarantee rests on a number nobody at KRA has confirmed. That is why the next step is the integration PoC, which the iteration plan already puts first.</div>
+  <p class="small muted">Debt that makes future change hard: service-specific API (TD-1), single Backend Application (TD-3), database as job queue (TD-4).</p>
+  <div class="foot"><span>docs/api_evolution_strategy.adoc · adrs/ADR-0005 · docs/technical-debt-registry.adoc</span><span>6 / 2 min</span></div>
+  <div class="notes">Keep this short: the point is that nothing in v1 was removed or changed in meaning, so the only realistic old client - an open browser tab - keeps working or gets a clean 409.</div>
+</section>
+
+<!-- 15b -->
+<section class="slide">
+  <div class="kicker">6 · Remaining risk · TD-2</div>
+  <h2>If KVKR is slower than our settle window</h2>
+  <div class="row">
+    <div class="card minus small"><h3>What happens</h3><p>The window is 2 × an <b>assumed</b> 60 s. At a call-up peak KVKR accepts revision 1 <i>after</i> the portal has opened revision 2. Compare-and-set rejects the old result - the portal stays at rev 2 - but KRA now holds withdrawn content.</p></div>
+    <div class="card small"><h3>Detect</h3><ul><li>Any KVKR answer or status naming rev 1 while the portal is at rev 2</li><li>The lookup before sending rev 2</li><li>Daily reconciliation of KVKR cases with portal requests</li></ul><p>Each raises a metric and an alert - and the count proves the assumption wrong.</p></div>
+    <div class="card small"><h3>Resolve</h3><ul><li>Flag the request "KVKR holds an outdated revision"</li><li>Send rev 2 as an <b>amendment of the same case</b> - still one case</li><li>Not resubmitted in 30 days → ask KRA to withdraw rev 1 (helpdesk fallback)</li><li>Citizen sees: "KRA has an earlier version; your changes will replace it"</li></ul></div>
+  </div>
+  <div class="card plus small" style="flex:0 0 auto"><h3>Next improvement</h3><p>Integration proof of concept with KRA (iteration Phase 1): measure KVKR's real processing time, confirm lookup by Request ID, and agree a <b>withdrawal operation</b> keyed by Request ID + revision - then the settle window can go.</p></div>
+  <div class="foot"><span>docs/technical-debt-registry.adoc (TD-2) · docs/security_invariants.adoc (INV-2) · R-016</span><span>Our strongest guarantee rests on a number KRA has not confirmed</span></div>
+  <div class="notes">This answers the reviewer's question about the limit of INV-2. Say it plainly: the window narrows the risk but cannot remove it, because the portal cannot see inside KVKR. What we guarantee is that the portal never overwrites the citizen's current revision, that the situation is detected, and that it ends with one case holding the latest revision.</div>
 </section>
 
 <!-- 16 -->

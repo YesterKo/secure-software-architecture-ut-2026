@@ -52,13 +52,13 @@ Speakers are a suggestion; swap so that each of us presents the parts we wrote.
 |16:00-18:00
 |15-16
 |Jesper
-|SLO-3 (99% forwarded within 5 min); M1-M4; alert and "telemetry missing = unknown". Database loss: RPO 1 min, RTO 4 h; replay revocations and ask KVKR before reopening; restore test; who authorizes reopening.
+|SLO-3 (99% forwarded within 5 min); *a revision taken back before forwarding is withdrawn - left out, unless already overdue*; M1-M4; alert and "telemetry missing = unknown". Database loss: RPO 1 min, RTO 4 h; replay revocations and ask KVKR before reopening; restore test; who authorizes reopening. *Limit: a revocation in the last minute can vanish with its outbox entry - so revocations are written directly to the Audit Store, else all delegations stay suspended.*
 |link:../ops/observability_plan.adoc[observability plan], link:../ops/backup_recovery.adoc[backup and recovery], link:../ops/incident_playbook.adoc[incident playbook]
 
 |18:00-20:00
-|17-18
+|17-19
 |Hans
-|Old clients: missing revision = 1, stale tab → 409, Deprecation/Sunset. Remaining debt TD-2; next step: integration PoC with KRA and a withdrawal operation. Thank you, open the README.
+|Old clients: missing revision = 1, stale tab → 409, Deprecation/Sunset (slide 17, keep it short). *TD-2 limit (slide 18): if KVKR accepts rev 1 after rev 2 is open - portal stays at rev 2, detect (rev 1 in a KVKR answer, lookup before sending rev 2, daily reconciliation → alert), resolve (rev 2 as amendment of the same case; else ask KRA to withdraw).* Next step: integration PoC with KRA. Thank you, open the README.
 |link:../docs/api_evolution_strategy.adoc[API evolution strategy], link:../docs/technical-debt-registry.adoc[technical debt registry]
 |===
 
@@ -102,6 +102,15 @@ The person who presented the topic answers first; others add.
 
 |How do you protect health data from a compromised portal?
 |TIS data is never stored or logged; only the Integration Service has X-tee access and only for submitted requests; requests to TIS are reconciled against submissions (R-019). Citizen-signed TIS requests are a considered future control.
+
+|*(Reviewer)* A revocation was committed just before the database failed and its audit event never reached the Audit Store. How do you restore delegated access safely?
+|That is a real gap: the outbox is in the Portal Database, so it can vanish with it (within the 1-minute RPO). We would confirm a revocation to the grantor only after writing it directly to the separate Audit Store - revocations are rare, so the extra latency is fine. If that cannot be verified after a restore, every delegation stays suspended until its grantor re-confirms: a delegate can only view status, so pausing is cheap, while a resurrected delegation is a leak (INV-1). Slide 16.
+
+|*(Reviewer)* How does a request taken back before forwarding count in the forwarding SLO?
+|It is withdrawn by the citizen: neither success nor failure, left out of SLO-3 and reported separately. Exception: if it was already stuck for more than 5 minutes, it counts as a failure, so giving up on a stuck request cannot hide a stall. The resubmission is a new revision, measured on its own. Slide 15.
+
+|*(Reviewer)* What if the 120 s settle window is too short and KVKR accepts revision 1 after the citizen started editing revision 2?
+|The portal never moves back: compare-and-set rejects the old result and it stays at revision 2, flagged "KVKR holds an outdated revision". Detected by any KVKR answer naming revision 1, by the lookup before sending revision 2, and by the daily reconciliation - each raises an alert, and the count shows the assumption is wrong. Resolved by sending revision 2 as an amendment of the same case (still one case); if the citizen never resubmits, we ask KRA to withdraw revision 1. Slide 18; TD-2.
 
 |Who can read audit records?
 |Auditors (read-only view), the security team in incidents, and the represented citizen through a filtered transparency view. Not helpdesk, not database administrators. observability_plan.adoc.
