@@ -86,6 +86,91 @@ workspace "Citizen Services Portal" "C4 architecture model for the Citizen Servi
         portal.integration -> kvkr "Exchanges required defence-obligation data" "X-tee (assumed)"
         portal.integration -> defenceForces "Exchanges required defence-service workflow data" "X-tee (assumed)"
         portal.integration -> tis "Requests required health information" "X-tee"
+
+        prod = deploymentEnvironment "Production" {
+            device = deploymentNode "Citizen or staff device" "" "Desktop or mobile browser" {
+                browser = infrastructureNode "Web browser" "Runs the portal user interface and follows the TARA login redirect."
+            }
+
+            edge = deploymentNode "Edge" "" "Managed DDoS protection service" {
+                waf = infrastructureNode "DDoS protection and WAF" "Filters attacks and rate-limits traffic before it reaches the portal." "Cloudflare-like service"
+            }
+
+            gov = deploymentNode "Government cloud" "Government-managed private cloud, two availability zones." "Private cloud" {
+                lb = infrastructureNode "Load balancer" "Terminates TLS and forwards requests to the cluster." "Layer 7 load balancer"
+
+                k8s = deploymentNode "Kubernetes cluster" "Nodes spread over two availability zones." "Kubernetes" {
+                    pub = deploymentNode "Public-facing zone" "" "Namespace with network policies" {
+                        webPod = deploymentNode "Web Application pod" "" "Container" "" 2 {
+                            web = containerInstance portal.web
+                        }
+                    }
+                    app = deploymentNode "Internal application zone" "" "Namespace with network policies" {
+                        backendPod = deploymentNode "Backend Application pod" "API and background workers (forwarding, audit relay, notifications)." "Container" "" 3 {
+                            backend = containerInstance portal.backend
+                        }
+                        integPod = deploymentNode "Integration Service pod" "" "Container" "" 2 {
+                            integ = containerInstance portal.integration
+                        }
+                    }
+                }
+
+                data = deploymentNode "Restricted data zone" "Private subnet; reachable only from the internal application zone." "Private network" {
+                    pg = deploymentNode "Portal database cluster" "Primary and synchronous standby in different zones." "PostgreSQL" {
+                        db = containerInstance portal.db
+                    }
+                    obj = deploymentNode "Object storage" "Encrypted at rest." "S3-compatible storage" {
+                        docs = containerInstance portal.documents
+                    }
+                    auditDb = deploymentNode "Audit database" "Append-only access for the Backend Application; separate administrators." "PostgreSQL" {
+                        audit = containerInstance portal.audit
+                    }
+                }
+
+                integration = deploymentNode "Integration zone" "Private subnet for outbound connections." "Private network" {
+                    ss = infrastructureNode "Portal X-tee Security Server" "Signs, time-stamps, and logs X-tee messages for the portal's subsystem." "X-Road Security Server"
+                    egress = infrastructureNode "Egress proxy" "Allows outbound calls only to TARA and the notification providers." "Forward proxy"
+                }
+            }
+
+            ria = deploymentNode "RIA" "" "External organization" {
+                tara = infrastructureNode "TARA" "State Authentication Service." "OIDC provider"
+            }
+
+            kra = deploymentNode "KRA" "" "External organization" {
+                kraSs = infrastructureNode "KRA X-tee Security Server" "" "X-Road Security Server"
+                kvkr = infrastructureNode "KVKR" "Defence-obligation register." "Register"
+            }
+
+            tehik = deploymentNode "TEHIK" "" "External organization" {
+                tehikSs = infrastructureNode "TEHIK X-tee Security Server" "" "X-Road Security Server"
+                tis = infrastructureNode "TIS" "Health Information System." "Health information system"
+            }
+
+            edf = deploymentNode "Estonian Defence Forces" "" "External organization" {
+                edfSs = infrastructureNode "Defence Forces X-tee Security Server" "" "X-Road Security Server"
+                edfSystems = infrastructureNode "Defence Forces Systems" "" "Back-end systems"
+            }
+
+            providers = deploymentNode "Notification providers" "" "Third party" {
+                notif = infrastructureNode "Email/SMS gateway" "" "Provider API"
+            }
+
+            prod.device.browser -> prod.edge.waf "Requests portal pages and API" "HTTPS"
+            prod.device.browser -> prod.ria.tara "Authenticates the user (redirect)" "HTTPS, OIDC"
+            prod.edge.waf -> prod.gov.lb "Forwards filtered traffic" "HTTPS"
+            prod.gov.lb -> prod.gov.k8s.pub.webPod.web "Forwards requests" "HTTPS"
+            prod.gov.k8s.app.integPod.integ -> prod.gov.integration.ss "Sends X-tee requests" "HTTPS, mutual TLS"
+            prod.gov.k8s.app.backendPod.backend -> prod.gov.integration.egress "Calls TARA and notification providers through" "HTTPS"
+            prod.gov.integration.egress -> prod.ria.tara "Exchanges authorization code for tokens" "HTTPS, OIDC"
+            prod.gov.integration.egress -> prod.providers.notif "Sends notifications" "HTTPS"
+            prod.gov.integration.ss -> prod.kra.kraSs "Exchanges signed messages" "X-tee"
+            prod.gov.integration.ss -> prod.tehik.tehikSs "Exchanges signed messages" "X-tee"
+            prod.gov.integration.ss -> prod.edf.edfSs "Exchanges signed messages" "X-tee"
+            prod.kra.kraSs -> prod.kra.kvkr "Delivers requests to"
+            prod.tehik.tehikSs -> prod.tehik.tis "Delivers requests to"
+            prod.edf.edfSs -> prod.edf.edfSystems "Delivers requests to"
+        }
     }
 
     views {
@@ -95,6 +180,10 @@ workspace "Citizen Services Portal" "C4 architecture model for the Citizen Servi
         }
 
         container portal "C4Container" {
+            include *
+        }
+
+        deployment * prod "C4Deployment" "Production deployment of the Citizen Services Portal." {
             include *
         }
 
@@ -125,6 +214,9 @@ workspace "Citizen Services Portal" "C4 architecture model for the Citizen Servi
             }
             element "Store" {
                 shape cylinder
+            }
+            element "Container Instance" {
+                height 400
             }
             relationship "Relationship" {
                 thickness 4

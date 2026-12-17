@@ -40,6 +40,12 @@ All checks run in the *Backend Application*, in one shared authorization step th
 |404 `REQUEST_NOT_FOUND_OR_NO_ACCESS` (same as non-existent)
 |Yes, including denials
 
+|`GET` / `PUT /health-assessment-requests/+{requestId}+/draft` (0.3.0)
+|Owner only
+|Owner check; `PUT` also needs the CSRF token. Status must be Draft or Editing and the named revision current. The body may contain only the form fields and `revision`. Autosave is rate-limited.
+|404 `REQUEST_NOT_FOUND_OR_NO_ACCESS`; 403 `NOT_DELEGABLE`; 409 `REQUEST_NOT_EDITABLE` / `REVISION_OUTDATED` / `DRAFT_EXPIRED`
+|No (saves are not audited; submission is)
+
 |`GET /health-assessment-requests/+{requestId}+/submission`
 |Owner only
 |Owner check. A delegate who can see the request gets 403, because the content is outside their delegation; anyone else gets 404.

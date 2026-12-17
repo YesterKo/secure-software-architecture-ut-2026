@@ -1,0 +1,59 @@
+= ADR-0006: Save draft content on the server
+:toc:
+
+== Status
+
+Accepted (2026-11-23)
+
+== Context
+
+Found in the Week 11 risk analysis (link:../docs/risk-analysis.adoc[risk-analysis.adoc], ambiguity A-2):
+
+* The Portal API can create a draft and return its Request ID, but no endpoint saves the draft's content. The only endpoint that receives content is the submission.
+* So the content must live in the browser, for example in session or local storage. This was never decided or documented; each developer could implement it differently.
+* A citizen cannot continue a draft on another computer or browser.
+* On a shared or public computer, unsubmitted content - contact details and free text - can stay in the browser after the citizen has left.
+* The 30-day draft expiry (Portal API 0.1.0) already assumes the draft lives on the server.
+
+Relevant earlier decisions: link:ADR-0002-data-ownership.adoc[ADR-0002] lets the portal own a request's workflow state until KRA accepts it; link:ADR-0003-interface-boundaries-and-specification.adoc[ADR-0003] allows additive changes within `/api/v1`; link:ADR-0005-take-back-and-resubmission.adoc[ADR-0005] introduced revisions and the Editing status.
+
+== Decision
+
+. *Draft content is saved on the server,* in the Portal Database, on the request record, for the revision being edited.It is portal-owned workflow state under ADR-0002.
+. *New endpoints* in Portal API 0.3.0: `GET` and `PUT /health-assessment-requests/+{requestId}+/draft`. They work while the request is Draft or Editing, for the current revision only.
+. *Owner only.* Delegates get `NOT_DELEGABLE`, consistent with submission and take-back.
+. *Saving is not submitting.* The submission endpoint is unchanged and still carries the full content, so existing clients are unaffected and the submitted content is exactly what the citizen confirmed.
+. *Last save wins* within a revision. A save can never overwrite a submitted revision, because saving is refused once the request has left Draft or Editing.
+. *Retention:* the draft content is deleted when the draft expires (30 days) or replaced by the submitted content on submission. Taking a request back starts the next revision's draft from the taken-back content.
+. *The Web Application does not keep draft content in browser storage.* It keeps only what is on screen and saves to the server.
+. Autosave calls are rate-limited, and saves are not written to the audit log as separate events; submissions and take-backs still are.
+
+== Alternatives considered
+
+* *Keep drafts in the browser (status quo, never decided)* - no new endpoint and less personal data on the server, but no cross-device continuation and content left behind on shared computers. Rejected.
+* *Browser storage, encrypted with a key held by the server* - protects leftover content, but still no cross-device continuation and adds key handling in the client. Rejected.
+* *No drafts at all: the form is filled and submitted in one go* - simplest, but citizens lose their work on a timeout or a closed tab, and the take-back flow (ADR-0005) needs an editable state anyway. Rejected.
+* *Save every draft version (history)* - would allow undo, but stores more personal data for little benefit. Rejected.
+
+== Consequences
+
+* Positive:
+** The draft behaviour is defined once, in the API, instead of differently per developer.
+** Citizens can continue on another device; nothing is left in the browser on shared computers.
+** The 30-day expiry now matches where the data is.
+* Negative or risks:
+** More personal data is stored on the server: contact details and free text of unsubmitted drafts, for up to 30 days. Citizens may type health details into the free-text field despite the guidance.
+** Autosave adds write load on the Backend Application and the Portal Database.
+** Last-save-wins means two tabs editing the same draft can overwrite each other's unsubmitted changes.
+* Follow-up actions:
+** Add a short notice in the form that free text should not contain health details.
+** Set the autosave rate limit together with the other rate limits (API security review, finding F-2).
+** Include drafts in the R-015 test (another citizen's Request ID) for both new endpoints.
+
+== References
+
+* link:../docs/risk-analysis.adoc[Risk analysis memo] - A-2
+* link:../api/portal-api.yaml[Portal API 0.3.0]
+* link:../docs/api_evolution_strategy.adoc[API evolution strategy]
+* link:../docs/api_security_review.adoc[API security review]
+* link:../docs/architecture.adoc#_normal_path[Architecture - Normal path]

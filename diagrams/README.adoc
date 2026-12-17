@@ -19,6 +19,13 @@ image::c4-container.png[C4 container diagram]
 * File: link:c4-container.png[c4-container.png] (view `C4Container`)
 * Caption: The applications and data stores inside the Citizen Services Portal, their responsibilities, the security zones they run in, and how they connect to external systems.
 
+== C4 deployment diagram
+
+image::c4-deployment.png[C4 deployment diagram]
+
+* File: link:c4-deployment.png[c4-deployment.png] (view `C4Deployment`)
+* Caption: Where each container runs in production, the networks that separate them, and how traffic reaches the portal and the external organizations through the edge, the egress proxy, and the X-tee Security Servers. Described in link:../docs/deployment_model.adoc[deployment_model.adoc].
+
 == Export procedure
 
 . Start Structurizr in local mode (the successor of Structurizr Lite) from the repository root:

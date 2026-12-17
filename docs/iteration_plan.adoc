@@ -13,7 +13,7 @@ The iterations are risk-driven, but PoCs are not treated as standalone end produ
 | 1
 |*Validate external integrations and data ownership*
 |TIS integration PoC; KVKR/Estonian Defence Forces integration PoC; initial data-ownership map.
-|R-002, R-003, R-004, R-010
+|R-002, R-003, R-004, R-010, R-019
 a|* Required operations can be exercised through documented interfaces, test environments, or representative mocks.
 * One representative workflow identifies which data remains authoritative in KVKR, TIS, or Estonian Defence Forces systems and what the portal must store temporarily.
 * Missing or unsuitable interfaces are discovered before detailed architecture work.
@@ -21,7 +21,7 @@ a|* Required operations can be exercised through documented interfaces, test env
 |2
 |*Validate identity, authorization, and multi-system workflow behavior*
 |TARA authentication PoC; role/permission matrix and authorization tests; first runnable architecture baseline containing a representative end-to-end workflow.
-|R-001, R-005, R-006, R-012, R-013, R-014, R-015, R-016, R-017
+|R-001, R-005, R-006, R-012, R-013, R-014, R-015, R-016, R-017, R-020, R-021
 a| * Supported authentication flows work against the TARA demo environment.
 * Allowed and denied authorization cases behave as expected.
 * Injected failures and retries do not lose or duplicate accepted requests.

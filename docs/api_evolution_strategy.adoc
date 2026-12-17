@@ -50,7 +50,9 @@ Portal API version *0.1.0 → 0.2.0*, still under the `/api/v1` path.
 
 Nothing was removed or renamed, no field became required, and no existing status or error code changed meaning.
 
-*0.2.1 (Week 10):* a `503 TEMPORARILY_UNAVAILABLE` response and error code, used when the Backend Application cannot get a reliable answer for an authorization or state decision (link:security_invariants.adoc[security_invariants.adoc]). Additive: old clients already treat 5xx responses and unknown codes as a generic error.
+*0.2.1 (Week 10):* a `503 TEMPORARILY_UNAVAILABLE` response and error code, used when the Backend Application cannot get a reliable answer for an authorization or state decision (link:security_invariants.adoc[security_invariants.adoc]).Additive: old clients already treat 5xx responses and unknown codes as a generic error.
+
+*0.3.0 (Week 11):* `GET` and `PUT /health-assessment-requests/+{requestId}+/draft` to save draft content on the server (link:../adrs/ADR-0006-server-side-drafts.adoc[ADR-0006]).Additive: the submission endpoint is unchanged and still carries the full content, so clients that keep the draft in the page keep working.New clients stop keeping draft content in browser storage.
 
 == How old clients continue to work
 

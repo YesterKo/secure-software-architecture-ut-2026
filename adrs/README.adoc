@@ -31,6 +31,11 @@ Each ADR should state context, decision, alternatives, consequences, and follow-
 |Taking back and resubmitting a submitted request: same Request ID with revisions, KRA must release accepted cases, idempotency per revision, additive API change with extensible enums.
 |Accepted
 |QA-007, QA-008; SG-002, SG-004; R-003, R-016, R-017
+
+|link:ADR-0006-server-side-drafts.adoc[ADR-0006]
+|Save draft content on the server: new draft endpoints (Portal API 0.3.0), owner only, no draft content in browser storage. From the Week 11 risk analysis (A-2).
+|Accepted
+|QA-006; SG-003; R-015, R-020
 |===
 
 ADR-0004 is reserved for the planned identity decision below.
