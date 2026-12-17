@@ -7,7 +7,10 @@ Slides: link:slides.html[slides.html] (open in a browser; arrow keys to move, `N
 
 == Before we start
 
-* Open `presentation/slides.html` in a browser, full screen (F11).
+* Windows display mode *Extend* (Win + P), not Duplicate.
+* Open `presentation/slides.html` in Firefox or Chrome, drag it to the projector, full screen (F11).
+* Press `P` to open the presenter window and move it to the laptop screen: current slide, next slide, notes, and a timer (click the timer to reset it). Arrow keys work in either window. If the browser blocks the pop-up, allow pop-ups for the file and press `P` again.
+* Do not use `N` while presenting: it shows the notes on the projector.
 * Open the repository README on GitHub in a second tab for the questions.
 * Keep this guide open on a second device.
 

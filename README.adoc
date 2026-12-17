@@ -21,7 +21,7 @@ The scenario brief is in link:docs/scenario.adoc[docs/scenario.adoc]; our goals,
 
 == Final presentation
 
-* *Slides:* link:presentation/slides.html[presentation/slides.html] - open the file in a browser (download the repository or the file); arrow keys to navigate, `N` for speaker notes.
+* *Slides:* link:presentation/slides.html[presentation/slides.html] - open the file in a browser (download the repository or the file); arrow keys to navigate, `P` opens a presenter window (notes, next slide, timer) for a second screen.
 * *Presentation guide:* link:presentation/presentation_guide.adoc[presentation/presentation_guide.adoc] - outline, timing, speakers, and the files to open for each part.
 
 == Start here: follow one citizen action

@@ -84,7 +84,7 @@ tr.key td { background: var(--warn-soft); }
   <h1>Citizen Services Portal<br>for national-defence services</h1>
   <p class="muted">Team YesterKo - Rasmus Meos, Jesper Korsen, Hans Martin Tomingas</p>
   <p>One workflow, followed end to end: a citizen submits a health-assessment request, the portal forwards it to KRA, and the citizen or a delegate views its status.</p>
-  <div class="notes">Introduce the team and the one-sentence story. Say that every document in the repository uses this same workflow, so questions can be answered by navigating from the README.</div>
+  <div class="notes">Press P to open the presenter window on the laptop screen (Extend display, not Duplicate). Introduce the team and the one-sentence story. Say that every document in the repository uses this same workflow, so questions can be answered by navigating from the README.</div>
 </section>
 
 <!-- 2 -->
@@ -397,29 +397,94 @@ Cookie: __Host-portal_session=…   X-CSRF-Token: …
   var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
   var notes = document.getElementById('notes');
   var counter = document.getElementById('counter');
-  var i = 0;
+  var css = document.querySelector('style').textContent;
+  var i = 0, pres = null, t0 = 0, timer = null;
   try { var h = parseInt(location.hash.replace('#', ''), 10); if (h > 0 && h <= slides.length) i = h - 1; } catch (e) {}
+
   function fit() {
     var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
     slides.forEach(function (el) { el.style.transform = 'scale(' + s + ')'; });
   }
+  function noteText(k) { var nt = slides[k] && slides[k].querySelector('.notes'); return nt ? nt.textContent : ''; }
   function show(n) {
     i = Math.max(0, Math.min(slides.length - 1, n));
     slides.forEach(function (el, k) { el.classList.toggle('active', k === i); });
-    var nt = slides[i].querySelector('.notes');
-    notes.textContent = nt ? nt.textContent : '';
+    notes.textContent = noteText(i);
     counter.textContent = (i + 1) + ' / ' + slides.length;
     try { history.replaceState(null, '', '#' + (i + 1)); } catch (e) {}
+    updatePresenter();
   }
-  document.addEventListener('keydown', function (e) {
+  function onKey(e) {
     if (['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); show(i + 1); }
     else if (['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); show(i - 1); }
     else if (e.key === 'Home') show(0);
     else if (e.key === 'End') show(slides.length - 1);
     else if (e.key === 'n' || e.key === 'N') notes.classList.toggle('show');
-  });
+    else if (e.key === 'p' || e.key === 'P') openPresenter();
+  }
+
+  /* Presenter window: current slide, next slide, notes, timer. Same file, no server needed. */
+  var PCSS = 'html,body{margin:0;height:100%;background:#1b1820;color:#eee;font-family:"Segoe UI",Arial,sans-serif;}' +
+    '#p-top{display:flex;gap:28px;align-items:center;padding:10px 18px;background:#111;font-size:22px;}' +
+    '#p-time{font-variant-numeric:tabular-nums;cursor:pointer;color:#f2c94c;}' +
+    '#p-hint{margin-left:auto;color:#999;font-size:13px;}' +
+    '#p-main{display:flex;gap:18px;padding:16px;height:calc(100% - 52px);box-sizing:border-box;}' +
+    '.p-col{display:flex;flex-direction:column;gap:6px;}' +
+    '.p-label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#aaa;}' +
+    '.p-frame{position:relative;overflow:hidden;background:#fff;border-radius:4px;}' +
+    '#p-cur{width:512px;height:288px;}#p-next{width:384px;height:216px;}' +
+    '.p-frame .slide{display:flex !important;position:absolute;left:0;top:0;transform-origin:0 0;color:#1d1a24;}' +
+    '.p-end{color:#888;font-size:18px;padding:20px;}' +
+    '#p-notes{flex:1;min-width:0;font-size:23px;line-height:1.5;overflow:auto;background:#26212e;border-radius:6px;padding:18px 22px;}';
+
+  function openPresenter() {
+    if (pres && !pres.closed) { pres.focus(); return; }
+    pres = window.open('', 'presenter', 'width=1180,height=760');
+    if (!pres) return;
+    var d = pres.document;
+    d.open();
+    d.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presenter view</title><style>' + css + PCSS +
+      '</style></head><body><div id="p-top"><span id="p-num"></span><span id="p-time" title="Click to reset">00:00</span>' +
+      '<span id="p-hint">Arrow keys move both windows · click the timer to reset</span></div>' +
+      '<div id="p-main"><div class="p-col"><div class="p-label">Current</div><div class="p-frame" id="p-cur"></div>' +
+      '<div class="p-label">Next</div><div class="p-frame" id="p-next"></div></div><div id="p-notes"></div></div></body></html>');
+    d.close();
+    d.addEventListener('keydown', onKey);
+    d.getElementById('p-time').addEventListener('click', function () { t0 = Date.now(); tick(); });
+    t0 = Date.now();
+    if (timer) clearInterval(timer);
+    timer = setInterval(tick, 1000);
+    updatePresenter();
+  }
+  function tick() {
+    if (!pres || pres.closed) { clearInterval(timer); timer = null; return; }
+    var s = Math.floor((Date.now() - t0) / 1000);
+    var el = pres.document.getElementById('p-time');
+    if (el) el.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function preview(box, k, scale) {
+    box.innerHTML = '';
+    if (k >= slides.length) { box.innerHTML = '<div class="p-end">End of presentation</div>'; return; }
+    var c = slides[k].cloneNode(true);
+    var n = c.querySelector('.notes'); if (n) n.remove();
+    c.classList.add('active');
+    c.style.transform = 'scale(' + scale + ')';
+    box.appendChild(pres.document.importNode(c, true));
+  }
+  function updatePresenter() {
+    if (!pres || pres.closed) return;
+    var d = pres.document;
+    if (!d.getElementById('p-cur')) return;
+    d.getElementById('p-num').textContent = 'Slide ' + (i + 1) + ' / ' + slides.length;
+    preview(d.getElementById('p-cur'), i, 0.4);
+    preview(d.getElementById('p-next'), i + 1, 0.3);
+    d.getElementById('p-notes').textContent = noteText(i) || '(no notes)';
+  }
+
+  document.addEventListener('keydown', onKey);
   document.addEventListener('click', function (e) { if (!e.target.closest('a')) show(e.clientX > window.innerWidth / 3 ? i + 1 : i - 1); });
   window.addEventListener('resize', fit);
+  window.addEventListener('beforeunload', function () { if (pres && !pres.closed) pres.close(); });
   fit(); show(i);
 })();
 </script>
